@@ -1,11 +1,11 @@
 # Model photos
 
-The on-model preview needs two photos of a model in this folder:
+The on-model preview uses the two photos of a model in this folder:
 
 - `womenswear.jpg`
 - `menswear.jpg`
 
-They are not included. Each one must be:
+Both are AI-generated adults, not real people. A replacement must be:
 
 - An AI-generated adult. Never a real person, and never a minor.
 - Full body, facing the camera.

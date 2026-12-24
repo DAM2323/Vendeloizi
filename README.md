@@ -30,7 +30,7 @@ What runs by default, and what does not yet:
 - **Background cleanup (`u2netp`) is real and runs on the server.** It needs no key. Turn it on with `AI_CUTOUT_PROVIDER=u2netp`.
 - **Clothsy AI is implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. It has not been run end to end against the real Clothsy API from this repository. Its first real run is a manual step described below.
 - **Gemini suggestions are implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. Turn it on with `AI_VISION_PROVIDER=gemini`.
-- **The on-model preview needs two model photos that are not in the repository.** Until they are added, the on-model step reports that it is not available and the seller publishes with the real photo.
+- **The two model photos are in the repository.** They are AI-generated adults, not real people. If one is missing or invalid, the on-model step reports that it is not available and the seller publishes with the real photo.
 - **Hosting and payments are not part of this repository.** Deployment steps are written below. Nothing is deployed by this repository itself.
 
 ## Architecture in brief
@@ -121,12 +121,12 @@ Do these steps in order. Nothing is sent to Clothsy until step 4.
    CLOTHSY_API_KEY=<your key>
    ```
    Restart `npm run dev` (or the production server) after changing it.
-3. **Add two model photos** to `lib/ai/assets/models/`, named exactly `womenswear.jpg` and `menswear.jpg`. Each one must be:
+3. **Check the two model photos** in `lib/ai/assets/models/`, named exactly `womenswear.jpg` and `menswear.jpg`. They are included. To use your own, replace them. Each one must be:
    - AI-generated, a clearly adult model, never a real person and never a minor.
    - Full body, facing the camera, in plain fitted clothing.
    - A JPEG under 4 MB, about 1600 px tall.
 
-   Commit both files if you deploy from Git, because the server reads them from the project. Check that the image generator's terms allow this use. The app sends these photos with `consent: true`.
+   Check that the image generator's terms allow this use. The app sends these photos with `consent: true`.
 4. **Run the free smoke check.** It reads the model photos, checks the key and prints the credits left. It starts no try-on:
    ```bash
    npx tsx --env-file-if-exists=.env.local lib/ai/smoke-clothsy.ts
