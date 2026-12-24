@@ -2,8 +2,10 @@ import "server-only";
 import { LIST_LIMIT, type Category, type Currency } from "@/lib/shared/constants";
 import { compareSizes } from "@/lib/shared/format";
 import { err, ok, type Result } from "@/lib/shared/result";
-import { inventoryFilterSchema, slugSchema, uuidSchema, type InventoryFilter } from "@/lib/shared/schemas";
-import type { AiProgress, ImageKind, Product, PublicCatalog, PublicProduct, Store } from "@/lib/shared/types";
+import { inventoryFilterSchema, salesPeriodSchema, slugSchema, uuidSchema, type InventoryFilter } from "@/lib/shared/schemas";
+import type {
+  AiProgress, Dashboard, ImageKind, Product, PublicCatalog, PublicProduct, Sale, SalesPage, SalesPeriod, Store,
+} from "@/lib/shared/types";
 import { readProgress } from "./ai/progress";
 import { currentSeller, ownStore } from "./auth";
 import { dbError, guard } from "./errors";
@@ -62,6 +64,50 @@ export async function getAiProgress(productId: string): Promise<Result<AiProgres
     if (!uuidSchema.safeParse(productId).success) return err("NOT_FOUND");
     const progress = await readProgress(seller.db, productId);
     return progress ? ok(progress) : err("NOT_FOUND");
+  });
+}
+
+const toSale = (sale: Sale): Sale => ({ ...sale, soldAt: new Date(sale.soldAt).toISOString() });
+
+type DashboardRow = Omit<Dashboard, "recentProducts"> & { recentProducts: ProductRow[] };
+
+export async function getDashboard(): Promise<Result<Dashboard>> {
+  return guard("getDashboard", async () => {
+    const seller = await currentSeller();
+    if (!seller) return err("UNAUTHENTICATED");
+    const { data, error } = await seller.db.rpc("get_dashboard");
+    if (error) return dbError("getDashboard", error);
+    if (!data) return err("STORE_REQUIRED");
+    const row = data as unknown as DashboardRow;
+    // Newest garment first, as the database sends them; sizes of one garment in size order.
+    const order = row.low.items.map((i) => i.productId);
+    const items = [...row.low.items].sort(
+      (a, b) => order.indexOf(a.productId) - order.indexOf(b.productId) || compareSizes(a.size, b.size),
+    );
+    return ok({
+      ...row,
+      low: { ...row.low, items },
+      recentSales: row.recentSales.map(toSale),
+      recentProducts: row.recentProducts.map(toProduct),
+    });
+  });
+}
+
+export async function listSales(period: SalesPeriod): Promise<Result<SalesPage>> {
+  return guard("listSales", async () => {
+    const seller = await currentSeller();
+    if (!seller) return err("UNAUTHENTICATED");
+    const parsed = salesPeriodSchema.parse(period);
+    const { data, error } = await seller.db.rpc("list_sales", { p_period: parsed });
+    if (error) return dbError("listSales", error);
+    if (!data) return err("STORE_REQUIRED");
+    const page = data as unknown as Pick<SalesPage, "total" | "sales">;
+    return ok({
+      period: parsed,
+      total: page.total,
+      sales: page.sales.map(toSale),
+      truncated: page.total.units > page.sales.length,
+    });
   });
 }
 

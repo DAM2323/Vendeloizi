@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { retryAiJob } from "@/lib/server/actions/ai";
 import { enterDemo, logOut } from "@/lib/server/actions/auth";
 import { adjustStock, deleteProduct, saveProduct, setProductStatus } from "@/lib/server/actions/products";
+import { sellUnit, undoSale } from "@/lib/server/actions/sales";
 import { updateStore } from "@/lib/server/actions/store";
 import { currentSeller } from "@/lib/server/auth";
 import { demoStoreSlug } from "@/lib/server/env";
@@ -138,7 +139,7 @@ describe("what a demo session may do", () => {
     expect(data?.name).toBe("Test shop");
   });
 
-  it("can upload, publish a draft, adjust stock and delete a draft", async () => {
+  it("can upload, publish a draft, add stock and delete a draft", async () => {
     const demo = await visitor();
     const first = await app.upload(demo.jar);
     expect(first.status).toBe(201);
@@ -153,6 +154,26 @@ describe("what a demo session may do", () => {
     expect(await productRow(productId)).toBeNull();
     const files = await app.admin.storage.from(app.BUCKET).list(`${owner.store.id}/${productId}`);
     expect(files.data).toEqual([]);
+  });
+
+  it("can sell, and undo only sales of the last 10 minutes", async () => {
+    const demo = await visitor();
+    const { productId } = await app.upload(owner.jar);
+    const variantId = (await app.publish(owner, productId, 5)).variants[0].id;
+    const [fresh, old] = [randomUUID(), randomUUID()];
+    for (const saleId of [fresh, old]) app.unwrap(await demo.run(() => sellUnit({ saleId, variantId })));
+    const backdate = async (saleId: string, minutes: number) => {
+      const sold_at = new Date(Date.now() - minutes * 60_000).toISOString();
+      expect((await app.admin.from("sales").update({ sold_at }).eq("id", saleId)).error).toBeNull();
+    };
+    await backdate(fresh, 9);
+    await backdate(old, 11);
+
+    expect(app.codeOf(await demo.run(() => undoSale({ saleId: old })))).toBe("DEMO_LOCKED");
+    expect(app.codeOf(await demo.run(() => undoSale({ saleId: randomUUID() })))).toBe("NOT_FOUND");
+    expect(app.unwrap(await demo.run(() => undoSale({ saleId: fresh }))).quantity).toBe(4);
+    // The owner signed in with a password has no window.
+    expect(app.unwrap(await owner.run(() => undoSale({ saleId: old }))).quantity).toBe(5);
   });
 
   it("does not limit the owner who signed in with a password", async () => {

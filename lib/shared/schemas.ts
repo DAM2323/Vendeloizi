@@ -83,10 +83,17 @@ export const completeProductSchema = saveProductSchema.extend({
   variants: variantsSchema.min(1, MESSAGES.sizesMin),
 });
 
+// Adding only: units leave through a sale.
 export const adjustStockSchema = z.object({
   variantId: uuidSchema,
-  delta: z.number().int().min(-999).max(999).refine((n) => n !== 0),
+  delta: z.number().int().min(1).max(999),
 });
+export const sellUnitSchema = z.object({
+  saleId: uuidSchema, // client-generated: retrying never sells twice
+  variantId: uuidSchema,
+});
+export const undoSaleSchema = z.object({ saleId: uuidSchema });
+export const salesPeriodSchema = z.enum(["today", "7d", "30d"]).catch("7d");
 export const setStatusSchema = z.object({
   productId: uuidSchema,
   status: z.enum(["published", "hidden"]),
@@ -115,6 +122,8 @@ export type CreateStoreInput = z.input<typeof createStoreSchema>;
 export type UpdateStoreInput = z.input<typeof updateStoreSchema>;
 export type SaveProductInput = z.input<typeof saveProductSchema>;
 export type AdjustStockInput = z.input<typeof adjustStockSchema>;
+export type SellUnitInput = z.input<typeof sellUnitSchema>;
+export type UndoSaleInput = z.input<typeof undoSaleSchema>;
 export type SetStatusInput = z.input<typeof setStatusSchema>;
 export type InventoryFilter = z.infer<typeof inventoryFilterSchema>;
 export type ProductSuggestion = z.infer<typeof productSuggestionSchema>;

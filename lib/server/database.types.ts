@@ -123,6 +123,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sales": {
+                  Row: {
+                    "id": string,"name": string,"price": number,"product_id": string | null,"size": string,"sold_at": string,"store_id": string,"variant_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"name": string,"price": number,"product_id"?: string | null,"size": string,"sold_at"?: string,"store_id": string,"variant_id"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"price"?: number,"product_id"?: string | null,"size"?: string,"sold_at"?: string,"store_id"?: string,"variant_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stores": {
                   Row: {
                     "created_at": string,"currency": string,"id": string,"name": string,"owner_id": string,"slug": string,"whatsapp": string
@@ -183,6 +215,9 @@ isOneToOne: false
 "create_product_draft":
 { Args: { "p_height": number,"p_limits": Json,"p_mime_type": string,"p_model_id": string,"p_product_id": string,"p_storage_path": string,"p_store_id": string,"p_width": number }; Returns: boolean
                            },
+"get_dashboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_public_catalog":
 { Args: { "p_slug": string }; Returns: Json
                            },
@@ -191,14 +226,23 @@ isOneToOne: false
               "kind": string,"mime_type": string,"storage_path": string
             }[]
                            },
+"list_sales":
+{ Args: { "p_period": string }; Returns: Json
+                           },
 "retry_ai_job":
 { Args: { "p_job_id": string,"p_limits": Json }; Returns: string
                            },
 "save_product":
 { Args: { "p_category": string,"p_color": string,"p_name": string,"p_price": number,"p_product_id": string,"p_publish": boolean,"p_show_cutout": boolean,"p_show_on_model": boolean,"p_variants": Json }; Returns: undefined
                            },
+"sell_unit":
+{ Args: { "p_sale_id": string,"p_variant_id": string }; Returns: number
+                           },
 "set_product_status":
 { Args: { "p_product_id": string,"p_status": string }; Returns: undefined
+                           },
+"undo_sale":
+{ Args: { "p_sale_id": string }; Returns: number
                            }
           }
           Enums: {

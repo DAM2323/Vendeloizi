@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   adjustStockSchema, completeProductSchema, createStoreSchema, inventoryFilterSchema,
+  salesPeriodSchema, sellUnitSchema, undoSaleSchema,
   loginSchema, productSuggestionSchema, saveProductSchema, signUpSchema, sizeSchema,
   slugSchema, uploadFieldsSchema, variantInputSchema,
 } from "../../lib/shared/schemas";
@@ -272,18 +273,29 @@ describe("price rules", () => {
 describe("adjustStockSchema", () => {
   const variantId = PRODUCT_ID;
 
-  it("accepts positive and negative deltas within range", () => {
-    expect(adjustStockSchema.safeParse({ variantId, delta: 5 }).success).toBe(true);
-    expect(adjustStockSchema.safeParse({ variantId, delta: -999 }).success).toBe(true);
+  it("accepts adding from 1 to 999 units", () => {
+    expect(adjustStockSchema.safeParse({ variantId, delta: 1 }).success).toBe(true);
+    expect(adjustStockSchema.safeParse({ variantId, delta: 999 }).success).toBe(true);
   });
 
-  it("rejects a zero delta", () => {
-    expect(adjustStockSchema.safeParse({ variantId, delta: 0 }).success).toBe(false);
+  it("rejects zero, removals, fractions and more than 999", () => {
+    for (const delta of [0, -1, -999, 1.5, 1000]) {
+      expect(adjustStockSchema.safeParse({ variantId, delta }).success).toBe(false);
+    }
+  });
+});
+
+describe("sales schemas", () => {
+  it("require ids", () => {
+    expect(sellUnitSchema.safeParse({ saleId: PRODUCT_ID, variantId: PRODUCT_ID }).success).toBe(true);
+    expect(sellUnitSchema.safeParse({ saleId: "1", variantId: PRODUCT_ID }).success).toBe(false);
+    expect(undoSaleSchema.safeParse({}).success).toBe(false);
   });
 
-  it("rejects deltas beyond plus or minus 999", () => {
-    expect(adjustStockSchema.safeParse({ variantId, delta: 1000 }).success).toBe(false);
-    expect(adjustStockSchema.safeParse({ variantId, delta: -1000 }).success).toBe(false);
+  it("falls back to 7 days for an unknown period", () => {
+    expect(salesPeriodSchema.parse("today")).toBe("today");
+    expect(salesPeriodSchema.parse("30d")).toBe("30d");
+    for (const value of [undefined, "year", ["today"]]) expect(salesPeriodSchema.parse(value)).toBe("7d");
   });
 });
 

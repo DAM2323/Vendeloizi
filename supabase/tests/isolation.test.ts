@@ -79,7 +79,7 @@ describe("another seller through the app", () => {
       variants: [{ size: "M", quantity: 0 }],
     };
     expect(app.codeOf(await bob.run(() => saveProduct(input, "publish")))).toBe("NOT_FOUND");
-    expect(app.codeOf(await bob.run(() => adjustStock({ variantId, delta: -1 })))).toBe("NOT_FOUND");
+    expect(app.codeOf(await bob.run(() => adjustStock({ variantId, delta: 1 })))).toBe("NOT_FOUND");
     expect(app.codeOf(await bob.run(() => setProductStatus({ productId, status: "published" })))).toBe("NOT_FOUND");
     expect(app.codeOf(await bob.run(() => deleteProduct(productId)))).toBe("NOT_FOUND");
     expect(app.codeOf(await bob.run(() => retryAiJob(jobId)))).toBe("NOT_FOUND");
@@ -247,7 +247,7 @@ describe("signed out", () => {
     expect(await out(getSession)).toBeNull();
     expect(app.codeOf(await out(() => listProducts({})))).toBe("UNAUTHENTICATED");
     expect(app.codeOf(await out(() => getProduct(productId)))).toBe("UNAUTHENTICATED");
-    expect(app.codeOf(await out(() => adjustStock({ variantId, delta: -1 })))).toBe("UNAUTHENTICATED");
+    expect(app.codeOf(await out(() => adjustStock({ variantId, delta: 1 })))).toBe("UNAUTHENTICATED");
     expect(app.codeOf(await out(() => deleteProduct(productId)))).toBe("UNAUTHENTICATED");
     expect(app.codeOf(await out(() => retryAiJob(jobId)))).toBe("UNAUTHENTICATED");
     expect((await app.upload(jar)).status).toBe(401);

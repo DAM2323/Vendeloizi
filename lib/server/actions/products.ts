@@ -54,9 +54,10 @@ export async function saveProduct(input: SaveProductInput, intent: "save" | "pub
     });
     if (saved.error) return dbError("saveProduct", saved.error);
 
-    const { data, error } = await seller.db.from("products").select(PRODUCT_SELECT).eq("id", p.productId).single();
+    const { data, error } = await seller.db.from("products").select(PRODUCT_SELECT).eq("id", p.productId).maybeSingle();
     if (error) return dbError("saveProduct", error);
     revalidatePath("/app", "layout");
+    if (!data) return err("NOT_FOUND"); // deleted by a parallel request
     return ok(toProduct(data as unknown as ProductRow));
   });
 }
@@ -87,6 +88,7 @@ export async function adjustStock(input: AdjustStockInput): Promise<Result<{ qua
       p_delta: parsed.data.delta,
     });
     if (error) return dbError("adjustStock", error);
+    revalidatePath("/app", "layout");
     return ok({ quantity: data });
   });
 }

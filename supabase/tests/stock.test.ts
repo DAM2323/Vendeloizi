@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { adjustStock } from "@/lib/server/actions/products";
+import { sellUnit } from "@/lib/server/actions/sales";
 import * as app from "./helpers/app";
 
 vi.mock("next/headers", async () => (await import("./helpers/next")).headersMock);
@@ -21,13 +23,13 @@ const quantity = async () =>
 describe("25 simultaneous sales over 10 units", () => {
   it("sells exactly 10 through the app while every request waits on the same row", async () => {
     const release = await app.lockVariant(variantId);
-    const sales = seller.run(() => Promise.all(Array.from({ length: 25 }, () => adjustStock({ variantId, delta: -1 }))));
+    const sales = seller.run(() => Promise.all(Array.from({ length: 25 }, () => sellUnit({ saleId: randomUUID(), variantId }))));
     // Proof of real contention: several database sessions are blocked on the locked row at once.
     let waiting = 0;
     for (let i = 0; i < 100 && waiting < 5; i++) {
       await new Promise((resolve) => setTimeout(resolve, 100));
       waiting = Number(
-        app.sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query ilike '%adjust_stock%'"),
+        app.sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query ilike '%sell_unit%'"),
       );
     }
     await release();
@@ -41,6 +43,8 @@ describe("25 simultaneous sales over 10 units", () => {
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
     ]);
     expect(await quantity()).toBe(0);
+    const { count } = await app.admin.from("sales").select("*", { count: "exact", head: true }).eq("variant_id", variantId);
+    expect(count).toBe(10);
   });
 
   it("gives the same outcome against the database API", async () => {
@@ -55,7 +59,12 @@ describe("25 simultaneous sales over 10 units", () => {
 
   it("rejects absurd adjustments and direct negative writes", async () => {
     expect(app.codeOf(await seller.run(() => adjustStock({ variantId, delta: 0 })))).toBe("VALIDATION");
-    expect(app.codeOf(await seller.run(() => adjustStock({ variantId, delta: -1 })))).toBe("OUT_OF_STOCK");
+    // The action only adds; units leave through a sale.
+    expect(app.codeOf(await seller.run(() => adjustStock({ variantId, delta: -1 })))).toBe("VALIDATION");
+    expect(app.codeOf(await seller.run(() => sellUnit({ saleId: randomUUID(), variantId })))).toBe("OUT_OF_STOCK");
+    expect((await seller.rest.rpc("adjust_stock", { p_variant_id: variantId, p_delta: -1 })).error?.message).toBe(
+      "OUT_OF_STOCK",
+    );
     const negative = await seller.rest.from("product_variants").update({ quantity: -1 }).eq("id", variantId);
     expect(negative.error?.code).toBe("23514");
   });

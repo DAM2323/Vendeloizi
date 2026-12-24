@@ -70,3 +70,35 @@ export type PublicCatalog = {
   store: Pick<Store, "name" | "slug" | "whatsapp" | "currency">;
   products: PublicProduct[];
 };
+
+export type Sale = {
+  id: string;
+  productId: string | null; // null once the garment is deleted
+  name: string;
+  size: string;
+  price: number; // copied at the time of the sale
+  soldAt: string; // ISO 8601
+  imageId: string | null; // the original photo
+};
+export type SalesTotal = { units: number; amount: number };
+export type LowSize = {
+  productId: string;
+  variantId: string;
+  name: string;
+  size: string;
+  quantity: number;
+  imageId: string | null;
+};
+// "Today" is the calendar day in Lima; 7 and 30 days include it.
+export type Dashboard = {
+  today: SalesTotal;
+  week: SalesTotal;
+  days: ({ date: string } & SalesTotal)[]; // 7, oldest to today, Lima YYYY-MM-DD, zeros included
+  stock: { units: number; garments: number }; // published and hidden
+  low: { count: number; items: LowSize[] }; // published sizes with 1 unit; up to 5 items
+  recentSales: Sale[]; // 5
+  recentProducts: Product[]; // 6, any status
+  steps: { hasGarment: boolean; hasPublished: boolean };
+};
+export type SalesPeriod = "today" | "7d" | "30d";
+export type SalesPage = { period: SalesPeriod; total: SalesTotal; sales: Sale[]; truncated: boolean }; // up to 200
