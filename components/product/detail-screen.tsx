@@ -227,10 +227,11 @@ export function DetailScreen({
                       <button
                         type="button"
                         className="btn min-h-12 px-3.5 text-lg"
+                        aria-label={`Sold one, size ${variant.size}`}
                         aria-disabled={quantity === 0}
                         onClick={() => quantity > 0 && stock.sell(target(variant), quantity)}
                       >
-                        Sold one<span className="sr-only">, size {variant.size}</span>
+                        Sold one
                       </button>
                     </li>
                   );

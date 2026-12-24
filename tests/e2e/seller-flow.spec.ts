@@ -179,8 +179,7 @@ test("skipping the model preview marks it as skipped and never calls a provider"
   ]);
 });
 
-// The accessible name has a space before the comma ("Sold one , size M"), so match loosely.
-const soldOneM = (page: import("@playwright/test").Page) => page.getByRole("button", { name: /^Sold one\s*,\s*size M$/ });
+const soldOneM = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Sold one, size M", exact: true });
 
 test("sold one, undo, and out of stock", async ({ page, makeSeller }) => {
   const seller = await makeSeller();
