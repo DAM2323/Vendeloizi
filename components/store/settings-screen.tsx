@@ -7,7 +7,9 @@ import { updateStoreSchema, type UpdateStoreInput } from "@/lib/shared/schemas";
 import type { Store } from "@/lib/shared/types";
 import { check, focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 import { PageHeader } from "@/components/ui/page-header";
+import { Prefs } from "@/components/ui/prefs";
 import { DemoNotice } from "./demo-notice";
 
 export function SettingsScreen({
@@ -25,6 +27,7 @@ export function SettingsScreen({
   initialError?: AppError;
   initialPending?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const link = useRef<HTMLInputElement>(null);
@@ -32,7 +35,7 @@ export function SettingsScreen({
   const [whatsapp, setWhatsapp] = useState(`+${store.whatsapp}`);
   const [pending, setPending] = useState(initialPending ?? false);
   const [saved, setSaved] = useState(false);
-  const [copyNote, setCopyNote] = useState("");
+  const [copyNote, setCopyNote] = useState<"copied" | "blocked" | null>(null);
   const [error, setError] = useState<AppError | null>(initialError ?? null);
 
   function fail(next: AppError) {
@@ -62,27 +65,25 @@ export function SettingsScreen({
   async function copy() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/s/${store.slug}`);
-      setCopyNote("Link copied.");
+      setCopyNote("copied");
     } catch {
       link.current?.select();
-      setCopyNote("Your browser blocked copying. Open your store and copy its address.");
+      setCopyNote("blocked");
     }
   }
 
   return (
     <div className="mx-auto max-w-md">
-      <PageHeader title="Store settings" backHref="/app" />
+      <PageHeader title={t.titles.settings} backHref="/app" />
       <main className="flex flex-col gap-8 px-4 pt-3 pb-10">
         {isDemo ? (
           <>
-            <DemoNotice logOut={logOut}>
-              Its name and WhatsApp number stay as they are. Open your own store to set yours.
-            </DemoNotice>
-            <FormError message={error?.message} />
+            <DemoNotice logOut={logOut}>{t.demo.settings}</DemoNotice>
+            <FormError error={error} />
           </>
         ) : (
           <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-            <Field id="name" label="Store name" error={error?.fields?.name}>
+            <Field id="name" label={t.store.name} error={error?.fields?.name}>
               {(control) => (
                 <input
                   {...control}
@@ -99,8 +100,8 @@ export function SettingsScreen({
             </Field>
             <Field
               id="whatsapp"
-              label="WhatsApp number"
-              hint="New orders go to this number."
+              label={t.store.whatsapp}
+              hint={t.store.whatsappChange}
               error={error?.fields?.whatsapp}
             >
               {(control) => (
@@ -117,30 +118,35 @@ export function SettingsScreen({
                 />
               )}
             </Field>
-            <FormError message={error && !error.fields ? error.message : null} />
+            <FormError error={error?.fields ? null : error} />
             <button type="submit" className="btn w-full" aria-disabled={pending}>
-              {pending ? "Saving..." : "Save changes"}
+              {pending ? t.common.saving : t.common.save}
             </button>
             <p role="status" className="font-bold empty:hidden">
-              {saved ? "Changes saved." : ""}
+              {saved ? t.common.saved : ""}
             </p>
           </form>
         )}
 
         <div className="border-t-2 border-ink pt-5">
           <label htmlFor="store-link" className="label">
-            Store link
+            {t.store.link}
           </label>
           <div className="flex gap-2">
             <input ref={link} id="store-link" className="input min-w-0 bg-ground" readOnly value={`/s/${store.slug}`} />
             <button type="button" className="btn btn-line min-h-[3.25rem]" onClick={copy}>
-              Copy
+              {t.store.copy}
             </button>
           </div>
           <p role="status" className="mt-1 empty:hidden">
-            {copyNote}
+            {copyNote === "copied" ? t.common.linkCopied : copyNote ? t.store.copyBlocked : ""}
           </p>
         </div>
+
+        <section className="flex items-center justify-between border-t-2 border-ink pt-3">
+          <h2 className="font-bold">{t.prefs.title}</h2>
+          <Prefs />
+        </section>
 
         <div className="border-t-2 border-ink pt-3">
           <button
@@ -152,7 +158,7 @@ export function SettingsScreen({
               else fail(result.error);
             }}
           >
-            Log out
+            {t.common.logOut}
           </button>
         </div>
       </main>

@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { errorText, fieldText } from "@/lib/shared/i18n";
+import type { AppError } from "@/lib/shared/result";
+import { useT } from "./i18n";
 
 export type FieldControlProps = {
   id: string;
@@ -39,24 +42,24 @@ export function Field({
   );
 }
 
+/** `message` is the English text of the schemas; it is translated here. */
 export function FieldError({ id, message }: { id: string; message?: string }) {
+  const t = useT();
   if (!message) return null;
   return (
     <p id={id} className="mt-1 font-bold text-danger">
-      {message}
+      {fieldText(t, message)}
     </p>
   );
 }
 
 /** Form-level error. The empty container stays mounted so the message is announced. */
-export function FormError({ message, children }: { message?: string | null; children?: ReactNode }) {
+export function FormError({ error }: { error?: AppError | null }) {
+  const t = useT();
   return (
     <div role="alert">
-      {message ? (
-        <div className="border-l-4 border-danger bg-paper px-3 py-2 text-danger">
-          <p className="font-bold">{message}</p>
-          {children}
-        </div>
+      {error ? (
+        <p className="border-l-4 border-danger bg-paper px-3 py-2 font-bold text-danger">{errorText(t, error)}</p>
       ) : null}
     </div>
   );

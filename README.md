@@ -21,6 +21,7 @@ Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses 
 - Public catalogue at `/s/<your-store>` with a category filter, size availability and an "Order on WhatsApp" button that fills in the garment name, size and price.
 - Hide or delete a garment. Hidden garments and their photos are no longer served to buyers.
 - A privacy page that explains what is stored and sent to which service.
+- English and Spanish, and a light and a dark theme. The first visit follows the browser and the device; a switch on the page changes both.
 
 ## Honest status
 

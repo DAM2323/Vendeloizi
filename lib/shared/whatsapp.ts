@@ -1,6 +1,7 @@
 // lib/shared/whatsapp.ts
 import type { Currency } from "./constants";
 import { formatPrice } from "./format";
+import { en, type Dict } from "./i18n/en";
 
 /** Returns E.164 digits without "+", or null if invalid. */
 export function normalizeWhatsapp(input: string): string | null {
@@ -16,16 +17,23 @@ export function normalizeWhatsapp(input: string): string | null {
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 }
 
-export function whatsappUrl(p: {
-  whatsapp: string;
-  storeName: string;
-  productName: string;
-  size: string;
-  price: number;
-  currency: Currency;
-}): string {
-  const text =
-    `Hi ${p.storeName}! I'm interested in "${p.productName}", ` +
-    `size ${p.size}, ${formatPrice(p.price, p.currency)}. Is it available?`;
+/** The message is written in the language of `t`, the buyer's. */
+export function whatsappUrl(
+  p: {
+    whatsapp: string;
+    storeName: string;
+    productName: string;
+    size: string;
+    price: number;
+    currency: Currency;
+  },
+  t: Dict = en,
+): string {
+  const text = t.catalog.message({
+    store: p.storeName,
+    product: p.productName,
+    size: p.size,
+    price: formatPrice(p.price, p.currency),
+  });
   return `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(text)}`;
 }

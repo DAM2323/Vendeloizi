@@ -1,17 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/components/ui/i18n";
 import { MessageScreen } from "@/components/ui/message-screen";
 
 export function ProductNotFound() {
+  const t = useT();
   return (
     <MessageScreen
-      title="This garment is gone"
+      title={t.notFound.garmentTitle}
       action={
         <Link href="/app" className="btn">
-          Go to my garments
+          {t.loadError.inventory}
         </Link>
       }
     >
-      <p>It was deleted, or the link belongs to another store.</p>
+      <p>{t.notFound.garmentText}</p>
     </MessageScreen>
   );
 }

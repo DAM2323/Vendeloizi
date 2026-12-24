@@ -1,5 +1,6 @@
 import "server-only";
 import { UPLOAD_MAX_BYTES } from "@/lib/shared/constants";
+import { MESSAGES } from "@/lib/shared/messages";
 import { err, ok, type Result } from "@/lib/shared/result";
 import { uploadFieldsSchema } from "@/lib/shared/schemas";
 import { currentSeller, ownStore } from "./auth";
@@ -36,7 +37,7 @@ export async function handleUpload(request: Request): Promise<Outcome> {
   });
   if (!fields.success) return done(validationError(fields.error));
   const file = form.get("file");
-  if (!(file instanceof Blob)) return done(err("VALIDATION", { file: "Choose a photo." }));
+  if (!(file instanceof Blob)) return done(err("VALIDATION", { file: MESSAGES.photo }));
   const productId = fields.data.productId.toLowerCase();
 
   const exists = async () => {

@@ -1,3 +1,5 @@
+import { DICTIONARIES, type Dict } from "@/lib/shared/i18n";
+
 /** Reads a typed price: "39,90", "39.90", "1,259.90" and "1.259,90" all work. NaN when it is not a number. */
 export function parsePrice(text: string): number {
   const compact = text.replace(/[^\d.,-]/g, "");
@@ -14,7 +16,7 @@ export function parsePrice(text: string): number {
   return clean === "" || clean === "." ? Number.NaN : Number(clean);
 }
 
-const COLORS: Record<string, string> = {
+const SWATCHES: Record<keyof Dict["colors"], string> = {
   black: "#111111",
   white: "#ffffff",
   gray: "#8a8d91",
@@ -27,13 +29,18 @@ const COLORS: Record<string, string> = {
   yellow: "#f2c318",
   green: "#1f7a55",
   olive: "#6b6b2a",
-  "light blue": "#9cc7e8",
+  lightBlue: "#9cc7e8",
   blue: "#2453a6",
   navy: "#1c2a4a",
   purple: "#6b3fa0",
 };
-export const COLOR_NAMES = Object.keys(COLORS).map((name) => name[0].toUpperCase() + name.slice(1));
+// Colors are stored as the seller wrote them, so the names of every language count.
+const BY_NAME = new Map(
+  Object.values(DICTIONARIES).flatMap(({ colors }) =>
+    (Object.keys(SWATCHES) as (keyof typeof SWATCHES)[]).map((key) => [colors[key].toLowerCase(), SWATCHES[key]]),
+  ),
+);
 
 export function swatchFor(color: string): string | null {
-  return COLORS[color.trim().toLowerCase().replace("grey", "gray")] ?? null;
+  return BY_NAME.get(color.trim().toLowerCase().replace("grey", "gray")) ?? null;
 }

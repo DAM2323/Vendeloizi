@@ -8,6 +8,7 @@ import { createStoreSchema, type CreateStoreInput } from "@/lib/shared/schemas";
 import type { Store } from "@/lib/shared/types";
 import { check, focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 
 /** "Moda Ñusta, 2" becomes "moda-nusta-2". */
 function slugify(name: string): string {
@@ -31,6 +32,7 @@ export function OnboardingScreen({
   initialError?: AppError;
   initialPending?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [name, setName] = useState(initial?.name ?? "");
@@ -67,14 +69,14 @@ export function OnboardingScreen({
       <div className="on-blue px-4 pt-6 pb-7">
         <div className="mx-auto max-w-md">
           <h1>
-            <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">Name your store</span>
+            <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">{t.store.onboardingTitle}</span>
           </h1>
-          <p className="mt-4 text-lg">This is what your customers will see.</p>
+          <p className="mt-4 text-lg">{t.store.onboardingText}</p>
         </div>
       </div>
       <main className="mx-auto max-w-md px-4 py-7">
         <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-          <Field id="name" label="Store name" error={error?.fields?.name}>
+          <Field id="name" label={t.store.name} error={error?.fields?.name}>
             {(control) => (
               <input
                 {...control}
@@ -88,8 +90,8 @@ export function OnboardingScreen({
           </Field>
           <Field
             id="slug"
-            label="Store link"
-            hint="The address you share. You cannot change it later."
+            label={t.store.link}
+            hint={t.store.linkHint}
             error={error?.fields?.slug}
           >
             {(control) => (
@@ -112,8 +114,8 @@ export function OnboardingScreen({
           </Field>
           <Field
             id="whatsapp"
-            label="WhatsApp number"
-            hint="Orders arrive here. Outside Peru, start with + and your country code."
+            label={t.store.whatsapp}
+            hint={t.store.whatsappHint}
             error={error?.fields?.whatsapp}
           >
             {(control) => (
@@ -128,7 +130,7 @@ export function OnboardingScreen({
               />
             )}
           </Field>
-          <Field id="currency" label="Currency" error={error?.fields?.currency}>
+          <Field id="currency" label={t.store.currency} error={error?.fields?.currency}>
             {(control) => (
               <select
                 {...control}
@@ -138,15 +140,15 @@ export function OnboardingScreen({
               >
                 {CURRENCY_CODES.map((code) => (
                   <option key={code} value={code}>
-                    {CURRENCIES[code].label} ({CURRENCIES[code].symbol})
+                    {t.currencies[code]} ({CURRENCIES[code].symbol})
                   </option>
                 ))}
               </select>
             )}
           </Field>
-          <FormError message={error && !error.fields ? error.message : null} />
+          <FormError error={error?.fields ? null : error} />
           <button type="submit" className="btn w-full" aria-disabled={pending}>
-            {pending ? "Creating store..." : "Create my store"}
+            {pending ? t.store.creating : t.store.create}
           </button>
         </form>
       </main>

@@ -5,6 +5,7 @@ import { ONE_SIZE } from "@/lib/shared/constants";
 import type { ProductImage, PublicCatalog, PublicProduct } from "@/lib/shared/types";
 import { whatsappUrl } from "@/lib/shared/whatsapp";
 import { Dialog } from "@/components/ui/dialog";
+import { useT } from "@/components/ui/i18n";
 import { ChatIcon } from "@/components/ui/icons";
 import { Price } from "@/components/ui/price";
 import { findImage, imageLabel, ProductImg } from "@/components/ui/product-image";
@@ -25,6 +26,7 @@ function Picture({
   tagged: boolean;
   className: string;
 }) {
+  const t = useT();
   const plain = image.kind === "original";
   return (
     <figure className="relative min-w-0">
@@ -33,9 +35,9 @@ function Picture({
           image={image}
           name={name}
           eager={eager}
-          className={`w-full bg-ground ${plain ? "object-cover" : "object-contain"} ${className}`}
+          className={`w-full ${plain ? "object-cover" : "object-contain"} ${className}`}
         />
-        <span className="sr-only">. See it larger</span>
+        <span className="sr-only">. {t.catalog.larger}</span>
       </button>
       {tagged ? (
         <figcaption
@@ -43,7 +45,7 @@ function Picture({
             image.isMock ? "text-base" : "text-lg"
           } ${plain ? "cut-ink rotate-1" : "cut-pink -rotate-2"}`}
         >
-          {imageLabel(image)}
+          {imageLabel(t, image)}
         </figcaption>
       ) : null}
     </figure>
@@ -60,6 +62,7 @@ export function CatalogCard({
   store: PublicCatalog["store"];
   eager: boolean;
 }) {
+  const t = useT();
   const available = product.sizes.filter((size) => size.available);
   const [size, setSize] = useState<string | null>(available.length === 1 ? available[0].size : null);
   const [missing, setMissing] = useState(false);
@@ -72,20 +75,23 @@ export function CatalogCard({
   const pair = (onModel ? [original, onModel] : [cutout, original]).filter((image) => image !== undefined);
   const open = () => setZoom(true);
   const orderHref = size
-    ? whatsappUrl({
-        whatsapp: store.whatsapp,
-        storeName: store.name,
-        productName: product.name,
-        size,
-        price: product.price,
-        currency: store.currency,
-      })
+    ? whatsappUrl(
+        {
+          whatsapp: store.whatsapp,
+          storeName: store.name,
+          productName: product.name,
+          size,
+          price: product.price,
+          currency: store.currency,
+        },
+        t,
+      )
     : undefined;
   const orderClass = "btn btn-green w-full";
   const orderLabel = (
     <>
       <ChatIcon />
-      Order on WhatsApp
+      {t.catalog.order}
     </>
   );
 
@@ -122,10 +128,10 @@ export function CatalogCard({
           />
         </span>
       </div>
-      {onModel ? <p className="mt-2 text-base text-soft">Fit and color may differ from the real garment.</p> : null}
+      {onModel ? <p className="mt-2 text-base text-soft">{t.common.fitNote}</p> : null}
 
       <fieldset ref={sizes} className="mt-3" aria-describedby={missing ? `${product.id}-size-error` : undefined}>
-        <legend className="label">{available.length > 0 ? "Your size" : "Sizes"}</legend>
+        <legend className="label">{available.length > 0 ? t.catalog.yourSize : t.catalog.sizes}</legend>
         <div className="flex flex-wrap gap-2">
           {product.sizes.map((item) => (
             <label key={item.size} className="relative">
@@ -146,16 +152,16 @@ export function CatalogCard({
                   item.available ? "border-ink" : "border-dashed border-soft text-soft line-through"
                 }`}
               >
-                {item.size === ONE_SIZE ? "One size" : item.size}
+                {item.size === ONE_SIZE ? t.common.oneSize : item.size}
               </span>
-              {item.available ? null : <span className="sr-only">, sold out</span>}
+              {item.available ? null : <span className="sr-only">, {t.catalog.soldOut}</span>}
             </label>
           ))}
         </div>
         <div role="alert">
           {missing ? (
             <p id={`${product.id}-size-error`} className="mt-1 font-bold text-danger">
-              Pick your size first.
+              {t.catalog.sizeMissing}
             </p>
           ) : null}
         </div>
@@ -163,7 +169,7 @@ export function CatalogCard({
 
       <div className="mt-auto pt-4">
         {available.length === 0 ? (
-          <p className="sign cut cut-orange grid min-h-[3.75rem] place-items-center text-[1.375rem]">Sold out</p>
+          <p className="sign cut cut-orange grid min-h-[3.75rem] place-items-center text-[1.375rem]">{t.common.soldOut}</p>
         ) : orderHref ? (
           <a href={orderHref} target="_blank" rel="noopener noreferrer" className={orderClass}>
             {orderLabel}
@@ -188,14 +194,14 @@ export function CatalogCard({
         <Dialog title={product.name} onClose={() => setZoom(false)} className="w-[min(100%-1rem,40rem)]">
           <div className="flex flex-col gap-5">
             <button type="button" className="btn btn-line w-full" onClick={() => setZoom(false)}>
-              Close
+              {t.common.close}
             </button>
             {[original, onModel, cutout]
               .filter((image) => image !== undefined)
               .map((image) => (
                 <figure key={image.id}>
-                  <ProductImg image={image} name={product.name} className="h-auto w-full bg-ground" />
-                  <figcaption className="mt-1 font-bold">{imageLabel(image)}</figcaption>
+                  <ProductImg image={image} name={product.name} className="h-auto w-full" />
+                  <figcaption className="mt-1 font-bold">{imageLabel(t, image)}</figcaption>
                 </figure>
               ))}
           </div>

@@ -1,6 +1,6 @@
 import type { UPLOAD_MODEL_CHOICES } from "@/lib/shared/constants";
+import { MESSAGES } from "@/lib/shared/messages";
 import type { Result } from "@/lib/shared/result";
-import { OFFLINE_MESSAGE } from "@/components/ui/client";
 
 export type ModelChoice = (typeof UPLOAD_MODEL_CHOICES)[number];
 export type UploadPhoto = (
@@ -30,10 +30,10 @@ export const uploadPhoto: UploadPhoto = ({ photo, productId, modelId }, onProgre
         if (typeof result.ok !== "boolean") throw new Error("unexpected response");
         resolve(result);
       } catch {
-        failed("The photo did not upload. Try again.");
+        failed(MESSAGES.uploadFailed);
       }
     };
-    request.onerror = () => failed(OFFLINE_MESSAGE);
-    request.ontimeout = () => failed("The upload took too long. Check your signal and try again.");
+    request.onerror = () => failed(MESSAGES.offline);
+    request.ontimeout = () => failed(MESSAGES.uploadTimeout);
     request.send(body);
   });

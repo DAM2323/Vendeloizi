@@ -9,6 +9,7 @@ import type { AiProgress, Product } from "@/lib/shared/types";
 import { isActive, useAiProgress, type AdvanceJob, type RetryJob } from "@/components/ai/use-ai-progress";
 import { focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 import { PageHeader } from "@/components/ui/page-header";
 import { DeleteDialog } from "./delete-dialog";
 import { ProductFields } from "./product-fields";
@@ -38,6 +39,7 @@ export function ReviewScreen({
   initialDialog?: "delete" | null;
   initialPending?: "save" | "publish" | "delete" | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [dialog, setDialog] = useState(initialDialog);
@@ -49,12 +51,12 @@ export function ReviewScreen({
   const hasSuggestion = Boolean(suggestion && (suggestion.name || suggestion.category || suggestion.color));
 
   const note = suggestJob && isActive(suggestJob)
-    ? "Suggestions are on the way. Start with the price and sizes."
+    ? t.review.waiting
     : hasSuggestion
       ? suggestJob?.isMock
-        ? "Mock suggestions, not real AI. Change anything that is wrong."
-        : "Name, category and color are suggestions. Change anything that is wrong."
-      : "No suggestions for this photo. Fill in the details yourself.";
+        ? t.review.mock
+        : t.review.suggested
+      : t.review.empty;
 
   function fail(error: AppError) {
     setPending(null);
@@ -94,7 +96,7 @@ export function ReviewScreen({
         void submit("publish");
       }}
     >
-      <PageHeader title="Check and publish" backHref="/app" />
+      <PageHeader title={t.titles.review} backHref="/app" />
       <main className="grid flex-1 content-start gap-x-12 gap-y-5 px-4 pb-8 md:grid-cols-[1fr_1fr]">
         <ProductImages
           progress={ai.progress}
@@ -115,30 +117,30 @@ export function ReviewScreen({
               aria-disabled={pending !== null}
               onClick={() => pending === null && setDialog("delete")}
             >
-              Delete draft
+              {t.remove.draft}
             </button>
           ) : null}
         </div>
       </main>
       <div className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <FormError message={draft.error?.message} />
+        <FormError error={draft.error} />
         <div className="mx-auto grid max-w-md grid-cols-[auto_1fr] gap-2 px-4 pt-3">
           <button type="button" className="btn btn-line px-4" aria-disabled={pending !== null} onClick={() => submit("save")}>
-            {pending === "save" ? "Saving..." : "Save draft"}
+            {pending === "save" ? t.common.saving : t.review.saveDraft}
           </button>
           <button type="submit" className="btn min-h-16" aria-disabled={pending !== null}>
-            {pending === "publish" ? "Publishing..." : "Publish"}
+            {pending === "publish" ? t.review.publishing : t.review.publish}
           </button>
         </div>
       </div>
       {dialog === "delete" ? (
         <DeleteDialog
-          title="Delete this draft?"
+          title={t.remove.draftTitle}
           pending={pending === "delete"}
           onClose={() => setDialog(null)}
           onDelete={remove}
         >
-          Its photos and everything you filled in will be gone for good.
+          {t.remove.draftText}
         </DeleteDialog>
       ) : null}
     </form>

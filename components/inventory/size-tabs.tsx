@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ONE_SIZE } from "@/lib/shared/constants";
 import type { Product, Variant } from "@/lib/shared/types";
+import { useT } from "@/components/ui/i18n";
 
 const MAX_TABS = 4;
 
@@ -18,15 +19,16 @@ export function SizeTabs({
   quantityOf: (variant: Variant) => number;
   onSell: (variant: Variant) => void;
 }) {
+  const t = useT();
   const crowded = product.variants.length > MAX_TABS;
   const visible = crowded ? product.variants.slice(0, MAX_TABS - 1) : product.variants;
   const box = "flex h-[3.0625rem] w-full flex-col items-center justify-center border-2 leading-none";
   return (
-    <ul aria-label={`Sizes of ${name}`} className="flex w-[3.375rem] shrink-0 flex-col gap-1">
+    <ul aria-label={t.inventory.sizesOf(name)} className="flex w-[3.375rem] shrink-0 flex-col gap-1">
       {visible.map((variant) => {
         const quantity = quantityOf(variant);
         const empty = quantity === 0;
-        const label = variant.size === ONE_SIZE ? "One" : variant.size;
+        const label = variant.size === ONE_SIZE ? t.inventory.one : variant.size;
         return (
           <li key={variant.id}>
             {/* aria-disabled, not disabled: the button keeps focus when the last unit is sold. */}
@@ -35,8 +37,8 @@ export function SizeTabs({
               aria-disabled={empty}
               aria-label={
                 empty
-                  ? `${name}, size ${variant.size}, sold out`
-                  : `Sell one ${name}, size ${variant.size}, ${quantity} left`
+                  ? t.inventory.tabSoldOut(name, variant.size)
+                  : t.inventory.tabSell(name, variant.size, quantity)
               }
               onClick={() => {
                 if (!empty) onSell(variant);
@@ -45,8 +47,8 @@ export function SizeTabs({
                 empty
                   ? "border-dashed border-soft text-soft"
                   : quantity === 1
-                    ? "border-ink bg-orange active:bg-lemon"
-                    : "border-ink bg-paper active:bg-lemon"
+                    ? "border-ink bg-orange text-coal active:bg-lemon"
+                    : "border-ink bg-paper active:bg-lemon active:text-coal"
               }`}
             >
               <span
@@ -63,10 +65,10 @@ export function SizeTabs({
         <li>
           <Link
             href={`/app/products/${product.id}`}
-            aria-label={`More sizes of ${name}`}
+            aria-label={t.inventory.moreSizes(name)}
             className={`${box} border-ink bg-paper font-bold`}
           >
-            More
+            {t.inventory.more}
           </Link>
         </li>
       ) : null}

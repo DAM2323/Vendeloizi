@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useT } from "@/components/ui/i18n";
 import { MessageScreen } from "@/components/ui/message-screen";
 
 export default function RootError({ reset }: { reset: () => void }) {
+  const t = useT();
   return (
     <MessageScreen
-      title="This page did not load"
+      title={t.loadError.title}
       action={
         <>
           <button type="button" className="btn" onClick={reset}>
-            Try again
+            {t.common.tryAgain}
           </button>
           <Link href="/" className="btn-text">
-            Go to the start page
+            {t.loadError.home}
           </Link>
         </>
       }
     >
-      <p>Check your signal and try again.</p>
+      <p>{t.loadError.text}</p>
     </MessageScreen>
   );
 }

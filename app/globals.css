@@ -3,16 +3,53 @@
 /* Change the visual direction here: screens only use these names. */
 @theme {
   --color-*: initial;
+  /* These change with the theme. */
   --color-ink: #000000;
   --color-paper: #ffffff;
   --color-tarp: #1238c4;
   --color-ground: #e6ecfc;
   --color-soft: #3b4468;
+  --color-danger: #b00020;
+  /* These do not: the bands, the bright cards with their text, and what is behind a cutout. */
+  --color-band: #1238c4;
+  --color-coal: #000000;
+  --color-chalk: #ffffff;
+  --color-cutout: #e6ecfc;
   --color-lemon: #f0ff2b;
   --color-pink: #ff7ab8;
   --color-green: #4bee8b;
   --color-orange: #ff8e24;
-  --color-danger: #b00020;
+}
+
+:root {
+  color-scheme: light;
+  --when-light: contents;
+  --when-dark: none;
+}
+/* Dark, twice: chosen by the visitor, or by the system when nothing was chosen. Keep both blocks equal. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --when-light: none;
+  --when-dark: contents;
+  --color-ink: #f3f5ff;
+  --color-paper: #0e1222;
+  --color-tarp: #4168f4;
+  --color-ground: #1f2744;
+  --color-soft: #b0b9da;
+  --color-danger: #ff929d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --when-light: none;
+    --when-dark: contents;
+    --color-ink: #f3f5ff;
+    --color-paper: #0e1222;
+    --color-tarp: #4168f4;
+    --color-ground: #1f2744;
+    --color-soft: #b0b9da;
+    --color-danger: #ff929d;
+  }
 }
 
 @layer base {
@@ -66,16 +103,23 @@
     line-height: 1.05;
   }
   .on-blue {
-    --ring: var(--color-paper);
-    background: var(--color-tarp);
-    color: var(--color-paper);
+    --ring: var(--color-chalk);
+    background: var(--color-band);
+    color: var(--color-chalk);
+  }
+  .when-light {
+    display: var(--when-light);
+  }
+  .when-dark {
+    display: var(--when-dark);
   }
 
   /* The hand-cut card. Set --card to choose its color. */
   .cut {
     position: relative;
     isolation: isolate;
-    color: var(--color-ink);
+    --ring: var(--color-coal);
+    color: var(--color-coal);
   }
   .cut::before {
     content: "";
@@ -112,7 +156,7 @@
     line-height: 1.1;
     text-align: center;
     background: var(--color-tarp);
-    color: var(--color-paper);
+    color: var(--color-chalk);
   }
   .btn:active {
     translate: 0 1px;
@@ -123,8 +167,8 @@
     color: var(--color-soft);
   }
   .btn-paper {
-    background: var(--color-paper);
-    color: var(--color-ink);
+    background: var(--color-chalk);
+    color: var(--color-coal);
   }
   .btn-line {
     background: var(--color-paper);
@@ -133,7 +177,7 @@
   }
   .btn-green {
     background: var(--color-green);
-    color: var(--color-ink);
+    color: var(--color-coal);
   }
   .btn-danger {
     background: var(--color-danger);

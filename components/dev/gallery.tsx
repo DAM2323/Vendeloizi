@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MESSAGES } from "@/lib/shared/messages";
 import type { AiProgress, Product } from "@/lib/shared/types";
 import { ProcessingScreen } from "@/components/ai/processing-screen";
 import { AuthScreen } from "@/components/auth/auth-screen";
@@ -154,12 +155,12 @@ const SCREENS: Record<string, () => ReactNode> = {
   "settings-demo": () => settings({ isDemo: true }),
   capture: () => capture({ step: "idle" }),
   "capture-denied": () => capture({ step: "idle" }, null, true),
-  "capture-too-heavy": () => capture({ step: "idle", problem: "That photo is too heavy. Try another one." }),
-  "capture-invalid": () => capture({ step: "idle", problem: "We couldn't open that file. Use a JPEG, PNG or WebP photo." }),
+  "capture-too-heavy": () => capture({ step: "idle", problem: "too_heavy" }),
+  "capture-invalid": () => capture({ step: "idle", problem: "unreadable" }),
   "capture-preparing": () => capture({ step: "preparing" }),
   "capture-uploading": () => capture({ step: "uploading", progress: 0.6 }, photo),
   "capture-failed": () =>
-    capture({ step: "failed", message: "No connection. Check your signal and try again.", retry: true }, photo),
+    capture({ step: "failed", error: { code: "INTERNAL", message: MESSAGES.offline }, retry: true }, photo),
   processing: () => processing(working),
   "processing-slow": () =>
     processing(

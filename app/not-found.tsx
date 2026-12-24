@@ -1,17 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/components/ui/i18n";
 import { MessageScreen } from "@/components/ui/message-screen";
 
 export default function NotFound() {
+  const t = useT();
   return (
     <MessageScreen
-      title="Nothing here"
+      title={t.notFound.title}
       action={
         <Link href="/" className="btn">
-          Go to the start page
+          {t.loadError.home}
         </Link>
       }
     >
-      <p>This page does not exist. The link may be old or incomplete.</p>
+      <p>{t.notFound.text}</p>
     </MessageScreen>
   );
 }

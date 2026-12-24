@@ -3,20 +3,21 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { CATEGORIES, CATEGORY_CODES, LIST_LIMIT, PRODUCT_STATUSES } from "@/lib/shared/constants";
+import { CATEGORY_CODES, PRODUCT_STATUSES } from "@/lib/shared/constants";
+import { errorText } from "@/lib/shared/i18n";
 import type { AppError, Result } from "@/lib/shared/result";
 import type { InventoryFilter } from "@/lib/shared/schemas";
 import type { Product, Store } from "@/lib/shared/types";
 import { DemoNotice } from "@/components/store/demo-notice";
+import { useT } from "@/components/ui/i18n";
 import { CameraIcon, SettingsIcon } from "@/components/ui/icons";
 import { run } from "@/components/ui/client";
 import { ProductTile } from "./product-tile";
 import { StockToast } from "./stock-toast";
 import { useStock, type AdjustStock } from "./use-stock";
 
-const STATUS_LABELS = { draft: "Drafts", published: "In my store", hidden: "Hidden" } as const;
-
 export function InventoryFrame({ storeName, slug, children }: { storeName: string; slug?: string; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="on-blue">
@@ -25,9 +26,9 @@ export function InventoryFrame({ storeName, slug, children }: { storeName: strin
           {slug ? (
             <div className="flex shrink-0 items-center gap-1">
               <Link href={`/s/${slug}`} className="btn-text">
-                View store
+                {t.inventory.viewStore}
               </Link>
-              <Link href="/app/settings" aria-label="Store settings" className="-mr-2.5 grid size-12 place-items-center">
+              <Link href="/app/settings" aria-label={t.titles.settings} className="-mr-2.5 grid size-12 place-items-center">
                 <SettingsIcon />
               </Link>
             </div>
@@ -40,15 +41,17 @@ export function InventoryFrame({ storeName, slug, children }: { storeName: strin
 }
 
 function SnapButton() {
+  const t = useT();
   return (
     <Link href="/app/new" className="btn w-full min-h-[4.75rem] text-[1.625rem]">
       <CameraIcon width={40} height={40} />
-      Snap a garment
+      {t.inventory.snap}
     </Link>
   );
 }
 
 function Filters({ filter, onPending }: { filter: InventoryFilter; onPending: (pending: boolean) => void }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = useTransition();
@@ -80,8 +83,8 @@ function Filters({ filter, onPending }: { filter: InventoryFilter; onPending: (p
         <input
           type="search"
           className="input col-span-2 md:col-span-1"
-          aria-label="Search my garments"
-          placeholder="Search my garments"
+          aria-label={t.inventory.search}
+          placeholder={t.inventory.search}
           maxLength={80}
           value={text}
           onChange={(event) => {
@@ -93,27 +96,27 @@ function Filters({ filter, onPending }: { filter: InventoryFilter; onPending: (p
         />
         <select
           className="input px-2"
-          aria-label="Category"
+          aria-label={t.inventory.category}
           value={filter.category ?? ""}
           onChange={(event) => apply({ category: event.target.value })}
         >
-          <option value="">All categories</option>
+          <option value="">{t.inventory.allCategories}</option>
           {CATEGORY_CODES.map((code) => (
             <option key={code} value={code}>
-              {CATEGORIES[code]}
+              {t.categories[code]}
             </option>
           ))}
         </select>
         <select
           className="input px-2"
-          aria-label="Status"
+          aria-label={t.inventory.status}
           value={filter.status ?? ""}
           onChange={(event) => apply({ status: event.target.value })}
         >
-          <option value="">Any status</option>
+          <option value="">{t.inventory.anyStatus}</option>
           {PRODUCT_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {STATUS_LABELS[status]}
+              {t.inventory.statuses[status]}
             </option>
           ))}
         </select>
@@ -123,6 +126,7 @@ function Filters({ filter, onPending }: { filter: InventoryFilter; onPending: (p
 }
 
 function StoreTools({ store, logOut }: { store: Store; logOut: () => Promise<Result<null>> }) {
+  const t = useT();
   const router = useRouter();
   const [note, setNote] = useState("");
 
@@ -132,7 +136,7 @@ function StoreTools({ store, logOut }: { store: Store; logOut: () => Promise<Res
       if (navigator.share) await navigator.share({ title: store.name, url });
       else {
         await navigator.clipboard.writeText(url);
-        setNote("Link copied.");
+        setNote(t.common.linkCopied);
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) setNote(url);
@@ -142,7 +146,7 @@ function StoreTools({ store, logOut }: { store: Store; logOut: () => Promise<Res
   return (
     <footer className="mt-10 flex flex-wrap items-center gap-x-6 border-t-2 border-ink pt-3">
       <button type="button" className="btn-text" onClick={share}>
-        Share my store link
+        {t.inventory.share}
       </button>
       <button
         type="button"
@@ -150,13 +154,13 @@ function StoreTools({ store, logOut }: { store: Store; logOut: () => Promise<Res
         onClick={async () => {
           const result = await run(logOut);
           if (result.ok) router.replace("/login");
-          else setNote(result.error.message);
+          else setNote(errorText(t, result.error));
         }}
       >
-        Log out
+        {t.common.logOut}
       </button>
       <Link href="/privacy" className="btn-text">
-        Your data
+        {t.inventory.data}
       </Link>
       <p role="status" className="[overflow-wrap:anywhere]">
         {note}
@@ -182,6 +186,7 @@ export function InventoryScreen({
   adjustStock: AdjustStock;
   logOut: () => Promise<Result<null>>;
 }) {
+  const t = useT();
   const router = useRouter();
   const [searching, setSearching] = useState(false);
   const stock = useStock({
@@ -204,27 +209,27 @@ export function InventoryScreen({
       >
         {isDemo ? (
           <div className="mb-5 max-w-xl">
-            <DemoNotice logOut={logOut}>Other visitors see what you publish.</DemoNotice>
+            <DemoNotice logOut={logOut}>{t.demo.inventory}</DemoNotice>
           </div>
         ) : null}
         {products.length === 0 && !filtered ? (
           <div className="mx-auto flex max-w-md flex-col gap-4 pt-10 text-lg">
             <h2>
-              <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">Your rack is empty</span>
+              <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">{t.inventory.emptyTitle}</span>
             </h2>
-            <p>Take a photo of your first garment. Vendeloizi puts it in your stock and in your store.</p>
+            <p>{t.inventory.emptyText}</p>
           </div>
         ) : products.length === 0 ? (
           <div className="flex flex-col items-start gap-2 pt-8 text-lg">
-            <h2 className="sign text-3xl">Nothing matches</h2>
-            <p>No garment fits that search. Try another word or clear the filters.</p>
+            <h2 className="sign text-3xl">{t.inventory.noneTitle}</h2>
+            <p>{t.inventory.noneText}</p>
             <Link href="/app" className="btn-text">
-              Clear filters
+              {t.inventory.clear}
             </Link>
           </div>
         ) : (
           <>
-            {sellable ? <p className="mb-3">Sold one? Tap its size.</p> : null}
+            {sellable ? <p className="mb-3">{t.inventory.sellHint}</p> : null}
             <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
               {products.map((product, index) => (
                 <li key={product.id} className="min-w-0">
@@ -235,7 +240,7 @@ export function InventoryScreen({
                     quantityOf={(variant) => stock.quantityOf(variant.id, variant.quantity)}
                     onSell={(variant) =>
                       stock.sell(
-                        { variantId: variant.id, size: variant.size, name: product.name ?? "Untitled garment" },
+                        { variantId: variant.id, size: variant.size, name: product.name ?? t.common.untitled },
                         stock.quantityOf(variant.id, variant.quantity),
                       )
                     }
@@ -243,9 +248,7 @@ export function InventoryScreen({
                 </li>
               ))}
             </ul>
-            {truncated ? (
-              <p className="mt-6">Showing your newest {LIST_LIMIT} garments. Use the search to find older ones.</p>
-            ) : null}
+            {truncated ? <p className="mt-6">{t.inventory.truncated}</p> : null}
           </>
         )}
         <StoreTools store={store} logOut={logOut} />
@@ -261,11 +264,12 @@ export function InventoryScreen({
 }
 
 export function InventoryLoading() {
+  const t = useT();
   return (
-    <InventoryFrame storeName="My garments">
+    <InventoryFrame storeName={t.titles.inventory}>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4">
         <p role="status" className="mb-3">
-          Loading your garments...
+          {t.inventory.loading}
         </p>
         <div aria-hidden="true" className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
           {Array.from({ length: 4 }, (_, index) => (
@@ -281,16 +285,17 @@ export function InventoryLoading() {
 }
 
 export function InventoryError({ store, error }: { store: Store; error: AppError }) {
+  const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <InventoryFrame storeName={store.name} slug={store.slug}>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-10 text-lg">
-        <h2 className="sign text-3xl">Your garments did not load</h2>
-        <p role="alert">{error.message}</p>
-        <p>Your stock is safe. Nothing was changed.</p>
+        <h2 className="sign text-3xl">{t.inventory.errorTitle}</h2>
+        <p role="alert">{errorText(t, error)}</p>
+        <p>{t.inventory.errorText}</p>
         <button type="button" className="btn" aria-disabled={pending} onClick={() => start(() => router.refresh())}>
-          {pending ? "Loading..." : "Try again"}
+          {pending ? t.inventory.refreshing : t.common.tryAgain}
         </button>
       </main>
     </InventoryFrame>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Result } from "@/lib/shared/result";
+import type { AppError, Result } from "@/lib/shared/result";
 import type { AiAdvance, AiJobView, AiProgress, ProductImage } from "@/lib/shared/types";
 import { run } from "@/components/ui/client";
 
@@ -47,7 +47,7 @@ export function useAiProgress(
 ) {
   const [progress, setProgress] = useState(initial);
   const [retrying, setRetrying] = useState<string | null>(null);
-  const [retryError, setRetryError] = useState<string | null>(null);
+  const [retryError, setRetryError] = useState<AppError | null>(null);
   const loops = useRef(new Map<string, AbortController>());
   const epoch = useRef(0); // grows with each retry; older answers may still describe the old attempt
   const advanceRef = useRef(advance);
@@ -107,7 +107,7 @@ export function useAiProgress(
     setRetryError(null);
     const result = await run(() => retry(job.id));
     setRetrying(null);
-    if (!result.ok) return setRetryError(result.error.message);
+    if (!result.ok) return setRetryError(result.error);
     const { jobId } = result.data;
     epoch.current += 1;
     loops.current.get(jobId)?.abort();

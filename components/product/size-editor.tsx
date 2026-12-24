@@ -2,28 +2,30 @@
 
 import { useState } from "react";
 import { LETTER_SIZES, MAX_QUANTITY, NUMBER_SIZES, ONE_SIZE, type Category } from "@/lib/shared/constants";
+import { MESSAGES } from "@/lib/shared/messages";
 import { sizeSchema } from "@/lib/shared/schemas";
 import { MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { FieldError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 import type { SizeRow } from "./use-product-draft";
 
-const GROUPS = {
-  letters: { label: "Letters", sizes: LETTER_SIZES as readonly string[] },
-  numbers: { label: "Numbers", sizes: NUMBER_SIZES as readonly string[] },
-  one: { label: "One size", sizes: [ONE_SIZE] as readonly string[] },
-} as const;
+const GROUPS: Record<"letters" | "numbers" | "one", readonly string[]> = {
+  letters: LETTER_SIZES,
+  numbers: NUMBER_SIZES,
+  one: [ONE_SIZE],
+};
 type Group = keyof typeof GROUPS;
 
 function groupFor(category: Category | "", rows: SizeRow[]): Group {
   for (const key of Object.keys(GROUPS) as Group[]) {
-    if (rows.some((row) => GROUPS[key].sizes.includes(row.size))) return key;
+    if (rows.some((row) => GROUPS[key].includes(row.size))) return key;
   }
   if (category === "pants" || category === "jeans" || category === "shorts") return "numbers";
   return category === "accessory" ? "one" : "letters";
 }
 
 /**
- * Sizes and pieces. `savedStock` lists sizes that already have stock on the server: their quantity is
+ * {t.product.sizes}. `savedStock` lists sizes that already have stock on the server: their quantity is
  * changed in the stock section, so here they can only be kept or removed.
  */
 export function SizeEditor({
@@ -39,6 +41,7 @@ export function SizeEditor({
   errors: Record<string, string> | undefined;
   savedStock?: ReadonlyMap<string, number>;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState<Group | null>(null);
   const [custom, setCustom] = useState("");
   const [customError, setCustomError] = useState<string>();
@@ -52,7 +55,7 @@ export function SizeEditor({
   function addCustom() {
     const parsed = sizeSchema.safeParse(custom);
     if (!parsed.success) return setCustomError(parsed.error.issues[0].message);
-    if (has(parsed.data)) return setCustomError("That size is already in the list.");
+    if (has(parsed.data)) return setCustomError(MESSAGES.sizeListed);
     setCustomError(undefined);
     setCustom("");
     add(parsed.data);
@@ -61,8 +64,8 @@ export function SizeEditor({
   const listError = errors?.variants;
   return (
     <fieldset aria-describedby={listError ? "sizes-error" : undefined}>
-      <legend className="label">Sizes and pieces</legend>
-      <div className="flex gap-4" role="group" aria-label="Kind of size">
+      <legend className="label">{t.product.sizes}</legend>
+      <div className="flex gap-4" role="group" aria-label={t.product.sizeKind}>
         {(Object.keys(GROUPS) as Group[]).map((key) => (
           <button
             key={key}
@@ -75,12 +78,12 @@ export function SizeEditor({
               if (key === "one" && rows.length === 0) add(ONE_SIZE);
             }}
           >
-            {GROUPS[key].label}
+            {t.product.sizeKinds[key]}
           </button>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {GROUPS[group].sizes.map((size, index) => (
+        {GROUPS[group].map((size, index) => (
           <button
             key={size}
             type="button"
@@ -92,7 +95,7 @@ export function SizeEditor({
             }`}
             onClick={() => (has(size) ? remove(size) : add(size))}
           >
-            {size === ONE_SIZE ? "One size" : size}
+            {size === ONE_SIZE ? t.common.oneSize : size}
           </button>
         ))}
       </div>
@@ -108,13 +111,14 @@ export function SizeEditor({
               <li key={row.size} className="border-t-2 border-ink py-1">
                 <div className="flex min-h-14 items-center justify-between gap-2">
                   <span className="sign min-w-0 text-2xl [overflow-wrap:anywhere]">
-                    {row.size === ONE_SIZE ? "One size" : row.size}
+                    {row.size === ONE_SIZE ? t.common.oneSize : row.size}
                   </span>
                   {saved !== undefined ? (
                     <span className="flex items-center gap-3">
-                      <span className="text-soft">{saved} in stock</span>
+                      <span className="text-soft">{t.product.inStock(saved)}</span>
                       <button type="button" className="btn-text" onClick={() => remove(row.size)}>
-                        Remove<span className="sr-only"> size {row.size}</span>
+                        <span aria-hidden="true">{t.product.remove}</span>
+                        <span className="sr-only">{t.product.removeSize(row.size)}</span>
                       </button>
                     </span>
                   ) : (
@@ -122,7 +126,7 @@ export function SizeEditor({
                       <button
                         type="button"
                         className="grid size-13 place-items-center"
-                        aria-label={quantity <= 1 ? `Remove size ${row.size}` : `One less, size ${row.size}`}
+                        aria-label={quantity <= 1 ? t.product.removeSize(row.size) : t.product.less(row.size)}
                         onClick={() =>
                           quantity <= 1 ? remove(row.size) : setQuantity(row.size, String(quantity - 1))
                         }
@@ -130,7 +134,7 @@ export function SizeEditor({
                         <MinusIcon width={24} height={24} />
                       </button>
                       <input
-                        aria-label={`Pieces in size ${row.size}`}
+                        aria-label={t.product.pieces(row.size)}
                         aria-invalid={error ? true : undefined}
                         aria-describedby={error ? `size-${index}-error` : undefined}
                         className="input w-16 px-1 text-center text-xl font-bold"
@@ -143,7 +147,7 @@ export function SizeEditor({
                       <button
                         type="button"
                         className="grid size-13 place-items-center"
-                        aria-label={`One more, size ${row.size}`}
+                        aria-label={t.product.more(row.size)}
                         onClick={() => setQuantity(row.size, String(Math.min(MAX_QUANTITY, quantity + 1)))}
                       >
                         <PlusIcon width={24} height={24} />
@@ -159,14 +163,16 @@ export function SizeEditor({
       ) : null}
 
       <details className="mt-1">
-        <summary className="flex min-h-12 items-center font-bold underline underline-offset-4">Another size</summary>
+        <summary className="flex min-h-12 items-center font-bold underline underline-offset-4">
+          {t.product.otherSize}
+        </summary>
         <div className="flex gap-2 pt-1">
           <input
-            aria-label="Another size"
+            aria-label={t.product.otherSize}
             aria-invalid={customError ? true : undefined}
             aria-describedby={customError ? "custom-size-error" : undefined}
             className="input"
-            placeholder="For example 12 or S/M"
+            placeholder={t.product.otherSizeExample}
             maxLength={12}
             value={custom}
             onChange={(event) => setCustom(event.target.value)}
@@ -177,7 +183,7 @@ export function SizeEditor({
             }}
           />
           <button type="button" className="btn btn-line min-h-[3.25rem]" onClick={addCustom}>
-            Add
+            {t.common.add}
           </button>
         </div>
         <FieldError id="custom-size-error" message={customError} />

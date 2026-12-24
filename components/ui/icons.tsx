@@ -60,3 +60,14 @@ export const ChatIcon = (p: P) => (
     <path fill="currentColor" d="M3 3H21V17H11L5 22V17H3Z" />
   </Icon>
 );
+export const MoonIcon = (p: P) => (
+  <Icon {...p}>
+    <path fill="currentColor" d="M10 2A10 10 0 1 0 22 14A8.5 8.5 0 0 1 10 2Z" />
+  </Icon>
+);
+export const SunIcon = (p: P) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4.8" fill="currentColor" />
+    <path {...line} strokeWidth={2.4} d="M12 1V4.5M12 19.5V23M1 12H4.5M19.5 12H23M4.2 4.2L6.7 6.7M17.3 17.3L19.8 19.8M19.8 4.2L17.3 6.7M6.7 17.3L4.2 19.8" />
+  </Icon>
+);

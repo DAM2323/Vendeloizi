@@ -1,8 +1,9 @@
 "use client";
 
-import { CATEGORIES, CATEGORY_CODES, CURRENCIES, type Category, type Currency } from "@/lib/shared/constants";
+import { CATEGORY_CODES, CURRENCIES, type Category, type Currency } from "@/lib/shared/constants";
 import { Field, FieldError } from "@/components/ui/field";
-import { COLOR_NAMES, swatchFor } from "./parse";
+import { useT } from "@/components/ui/i18n";
+import { swatchFor } from "./parse";
 import { SizeEditor } from "./size-editor";
 import type { ProductDraft } from "./use-product-draft";
 
@@ -15,12 +16,13 @@ export function ProductFields({
   currency: Currency;
   savedStock?: ReadonlyMap<string, number>;
 }) {
+  const t = useT();
   const { values, set } = draft;
   const errors = draft.error?.fields;
   const swatch = swatchFor(values.color);
   return (
     <div className="flex flex-col gap-4">
-      <Field id="product-name" label="Name" error={errors?.name}>
+      <Field id="product-name" label={t.product.name} error={errors?.name}>
         {(control) => (
           <input
             {...control}
@@ -33,7 +35,7 @@ export function ProductFields({
         )}
       </Field>
       <div className="grid grid-cols-2 gap-2.5">
-        <Field id="product-category" label="Category" error={errors?.category}>
+        <Field id="product-category" label={t.product.category} error={errors?.category}>
           {(control) => (
             <select
               {...control}
@@ -41,16 +43,16 @@ export function ProductFields({
               value={values.category}
               onChange={(event) => set("category", event.target.value as Category | "")}
             >
-              <option value="">Pick one</option>
+              <option value="">{t.product.pickOne}</option>
               {CATEGORY_CODES.map((code) => (
                 <option key={code} value={code}>
-                  {CATEGORIES[code]}
+                  {t.categories[code]}
                 </option>
               ))}
             </select>
           )}
         </Field>
-        <Field id="product-color" label="Color" error={errors?.color}>
+        <Field id="product-color" label={t.product.color} error={errors?.color}>
           {(control) => (
             <div className="relative">
               {swatch ? (
@@ -70,7 +72,7 @@ export function ProductFields({
                 onChange={(event) => set("color", event.target.value)}
               />
               <datalist id="color-names">
-                {COLOR_NAMES.map((name) => (
+                {Object.values(t.colors).map((name) => (
                   <option key={name} value={name} />
                 ))}
               </datalist>
@@ -81,7 +83,7 @@ export function ProductFields({
       <div>
         <div className="cut flex items-center justify-between gap-3 px-4 py-3">
           <label htmlFor="product-price" className="sign text-[1.4375rem]">
-            Price
+            {t.product.price}
           </label>
           <span className="sign flex items-center gap-2 text-[1.4375rem]">
             <span aria-hidden="true">{CURRENCIES[currency].symbol}</span>

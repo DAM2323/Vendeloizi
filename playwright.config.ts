@@ -52,6 +52,9 @@ const mobile = {
   viewport: { width: 360, height: 740 },
   isMobile: true,
   hasTouch: true,
+  // The interface follows the browser. The suite reads English in the light theme unless a file says otherwise.
+  locale: "en-US",
+  colorScheme: "light" as const,
   trace: "off" as const,
   video: "off" as const,
   screenshot: "only-on-failure" as const,

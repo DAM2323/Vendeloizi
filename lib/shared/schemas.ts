@@ -1,39 +1,37 @@
 // lib/shared/schemas.ts
 import { z } from "zod";
+import { MESSAGES } from "./messages";
 import { normalizeWhatsapp } from "./whatsapp";
 import {
   CATEGORY_CODES, CURRENCY_CODES, DEFAULT_CURRENCY, DEFAULT_MODEL_ID,
   MAX_QUANTITY, PRODUCT_STATUSES, UPLOAD_MODEL_CHOICES,
 } from "./constants";
 
-export const uuidSchema = z.uuid("Invalid id.");
+export const uuidSchema = z.uuid(MESSAGES.id);
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.")),
-  password: z.string().min(1, "Enter your password.").max(72),
+  email: z.string().trim().toLowerCase().pipe(z.email(MESSAGES.email)),
+  password: z.string().min(1, MESSAGES.password).max(72),
 });
 export const signUpSchema = loginSchema.extend({
-  password: z.string().min(8, "Use at least 8 characters.").max(72, "Use 72 characters or fewer."),
+  password: z.string().min(8, MESSAGES.min8).max(72, MESSAGES.max72),
 });
 
 export const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3, "Use at least 3 characters.")
-  .max(40, "Use 40 characters or fewer.")
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use letters, numbers and single hyphens.");
+  .min(3, MESSAGES.min3)
+  .max(40, MESSAGES.max40)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, MESSAGES.slugFormat);
 
 export const createStoreSchema = z.object({
-  name: z.string().trim().min(2, "Enter your store name.").max(60, "Use 60 characters or fewer."),
+  name: z.string().trim().min(2, MESSAGES.storeName).max(60, MESSAGES.max60),
   slug: slugSchema,
   whatsapp: z.string().transform((value, ctx) => {
     const digits = normalizeWhatsapp(value);
     if (digits) return digits;
-    ctx.addIssue({
-      code: "custom",
-      message: "Enter a valid WhatsApp number, for example +51 987 654 321.",
-    });
+    ctx.addIssue({ code: "custom", message: MESSAGES.whatsapp });
     return z.NEVER;
   }),
   currency: z.enum(CURRENCY_CODES).default(DEFAULT_CURRENCY),
@@ -46,25 +44,25 @@ export const sizeSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z0-9][A-Z0-9 ./-]{0,11}$/, "Use up to 12 letters or numbers.");
+  .regex(/^[A-Z0-9][A-Z0-9 ./-]{0,11}$/, MESSAGES.sizeFormat);
 
 export const variantInputSchema = z.object({
   size: sizeSchema,
-  quantity: z.number().int("Use whole numbers.").min(0).max(MAX_QUANTITY),
+  quantity: z.number().int(MESSAGES.wholeNumber).min(0).max(MAX_QUANTITY),
 });
 
 const variantsSchema = z
   .array(variantInputSchema)
-  .max(30, "Use 30 sizes or fewer.")
-  .refine((v) => new Set(v.map((x) => x.size)).size === v.length, "Each size can appear only once.");
+  .max(30, MESSAGES.sizesMax)
+  .refine((v) => new Set(v.map((x) => x.size)).size === v.length, MESSAGES.sizesUnique);
 
-const nameSchema = z.string({ error: "Enter a name." }).trim().min(1, "Enter a name.").max(80, "Use 80 characters or fewer.");
-const colorSchema = z.string().trim().min(1, "Enter a color or leave it blank.").max(30, "Use 30 characters or fewer.").nullable();
+const nameSchema = z.string({ error: MESSAGES.name }).trim().min(1, MESSAGES.name).max(80, MESSAGES.max80);
+const colorSchema = z.string().trim().min(1, MESSAGES.color).max(30, MESSAGES.max30).nullable();
 const priceSchema = z
-  .number({ error: "Enter a price." })
-  .positive("Enter a price above 0.")
+  .number({ error: MESSAGES.price })
+  .positive(MESSAGES.pricePositive)
   .max(99_999_999.99)
-  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-4, "Use up to 2 decimals.");
+  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-4, MESSAGES.priceDecimals);
 
 // intent "save" on a draft: everything optional (null).
 export const saveProductSchema = z.object({
@@ -80,9 +78,9 @@ export const saveProductSchema = z.object({
 // intent "publish", and any save on a published or hidden product.
 export const completeProductSchema = saveProductSchema.extend({
   name: nameSchema,
-  category: z.enum(CATEGORY_CODES, { error: "Pick a category." }),
+  category: z.enum(CATEGORY_CODES, { error: MESSAGES.category }),
   price: priceSchema,
-  variants: variantsSchema.min(1, "Add at least one size."),
+  variants: variantsSchema.min(1, MESSAGES.sizesMin),
 });
 
 export const adjustStockSchema = z.object({

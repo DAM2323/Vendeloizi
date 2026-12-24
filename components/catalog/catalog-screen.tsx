@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CATEGORIES, CATEGORY_CODES, type Category } from "@/lib/shared/constants";
+import { CATEGORY_CODES, type Category } from "@/lib/shared/constants";
 import type { PublicCatalog } from "@/lib/shared/types";
+import { useT } from "@/components/ui/i18n";
+import { Prefs } from "@/components/ui/prefs";
 import { CatalogCard } from "./catalog-card";
 
 export function CatalogScreen({
@@ -12,6 +14,7 @@ export function CatalogScreen({
   catalog: PublicCatalog;
   initialCategory?: Category | null;
 }) {
+  const t = useT();
   const { store, products } = catalog;
   const [category, setCategory] = useState<Category | null>(initialCategory);
   const categories = CATEGORY_CODES.filter((code) => products.some((product) => product.category === code));
@@ -21,16 +24,19 @@ export function CatalogScreen({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="on-blue">
-        <div className="mx-auto max-w-6xl px-4 py-5 md:py-9">
+        <div className="mx-auto max-w-6xl px-4 pt-5 pb-2 md:pt-9 md:pb-6">
           <h1 className="sign text-4xl [overflow-wrap:anywhere] md:text-6xl">{store.name}</h1>
-          {products.length > 0 ? <p className="mt-1.5">Pick a size and order by WhatsApp.</p> : null}
+          <div className="mt-1.5 flex min-h-12 items-center justify-between gap-3">
+            <p>{products.length > 0 ? t.catalog.intro : ""}</p>
+            <Prefs className="-mr-3" />
+          </div>
         </div>
       </header>
       {showFilters ? (
         <div className="sticky top-0 z-10 border-b-2 border-ink bg-paper">
           <div
             role="group"
-            aria-label="Filter by category"
+            aria-label={t.catalog.filter}
             className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-4 [scrollbar-width:none]"
           >
             {[null, ...categories].map((code) => (
@@ -43,7 +49,7 @@ export function CatalogScreen({
                 }`}
                 onClick={() => setCategory(code)}
               >
-                {code ? CATEGORIES[code] : "All"}
+                {code ? t.categories[code] : t.catalog.all}
               </button>
             ))}
           </div>
@@ -51,20 +57,20 @@ export function CatalogScreen({
       ) : null}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <p role="status" className="sr-only">
-          {shown.length === 1 ? "1 garment" : `${shown.length} garments`}
+          {t.catalog.count(shown.length)}
         </p>
         {products.length === 0 ? (
           <div className="max-w-md pt-6 text-lg">
             <h2>
-              <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-3xl">Nothing on the rack yet</span>
+              <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-3xl">{t.catalog.emptyTitle}</span>
             </h2>
-            <p className="mt-4">{store.name} has not published any garments. Come back soon.</p>
+            <p className="mt-4">{t.catalog.emptyText(store.name)}</p>
           </div>
         ) : shown.length === 0 ? (
           <div className="pt-6 text-lg">
-            <h2 className="sign text-3xl">Nothing in this category</h2>
+            <h2 className="sign text-3xl">{t.catalog.noneTitle}</h2>
             <button type="button" className="btn-text mt-2" onClick={() => setCategory(null)}>
-              See all garments
+              {t.catalog.seeAll}
             </button>
           </div>
         ) : (
@@ -78,7 +84,7 @@ export function CatalogScreen({
         )}
       </main>
       <footer className="mx-auto w-full max-w-6xl px-4 pb-6 text-soft">
-        <p className="border-t-2 border-ink pt-3">Store made with Vendeloizi</p>
+        <p className="border-t-2 border-ink pt-3">{t.catalog.footer}</p>
       </footer>
     </div>
   );

@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import type { ProductStatus } from "@/lib/shared/constants";
+import { MESSAGES } from "@/lib/shared/messages";
 import { err, ok, type Result } from "@/lib/shared/result";
 import {
   adjustStockSchema,
@@ -26,7 +27,7 @@ export async function saveProduct(input: SaveProductInput, intent: "save" | "pub
     if (intent !== "save" && intent !== "publish") return err("VALIDATION");
     // The id is read on its own: which schema applies depends on the stored status.
     const id = uuidSchema.safeParse((input as { productId?: unknown } | null)?.productId);
-    if (!id.success) return err("VALIDATION", { productId: "Invalid id." });
+    if (!id.success) return err("VALIDATION", { productId: MESSAGES.id });
 
     const current = await seller.db.from("products").select("status").eq("id", id.data).maybeSingle();
     if (current.error) return dbError("saveProduct", current.error);

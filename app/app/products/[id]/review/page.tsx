@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ReviewScreen } from "@/components/product/review-screen";
+import { titled } from "@/lib/server/i18n";
 import { retryAiJob } from "@/lib/server/actions/ai";
 import { deleteProduct, saveProduct } from "@/lib/server/actions/products";
 import { requireStore } from "../../../require-store";
 import { loadGarment } from "../load";
 
-export const metadata: Metadata = { title: "Check and publish" };
+export const generateMetadata = titled("review");
 
 export default async function Page({ params }: PageProps<"/app/products/[id]/review">) {
   const { store } = await requireStore();

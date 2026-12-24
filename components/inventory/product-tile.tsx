@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Currency } from "@/lib/shared/constants";
 import type { Product, Variant } from "@/lib/shared/types";
+import { useT } from "@/components/ui/i18n";
 import { Price } from "@/components/ui/price";
 import { findImage, ProductImg } from "@/components/ui/product-image";
 import { SizeTabs } from "./size-tabs";
@@ -24,7 +25,8 @@ export function ProductTile({
   quantityOf: (variant: Variant) => number;
   onSell: (variant: Variant) => void;
 }) {
-  const name = product.name ?? "Untitled garment";
+  const t = useT();
+  const name = product.name ?? t.common.untitled;
   const draft = product.status === "draft";
   const href = draft ? `/app/products/${product.id}/review` : `/app/products/${product.id}`;
   const photo = findImage(product.images, "original");
@@ -40,7 +42,7 @@ export function ProductTile({
               name={name}
               size={480}
               eager={eager}
-              className={`h-52 w-full bg-ground object-cover md:h-64 ${product.status === "hidden" ? "opacity-55" : ""}`}
+              className={`h-52 w-full object-cover md:h-64 ${product.status === "hidden" ? "opacity-55" : ""}`}
             />
           ) : (
             <span className="block h-52 bg-ground md:h-64" />
@@ -65,16 +67,16 @@ export function ProductTile({
         </Link>
       </h2>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-soft">
-        {draft ? <Note card="cut-ink">Draft</Note> : null}
-        {product.status === "hidden" ? <Note card="cut-ink">Hidden</Note> : null}
+        {draft ? <Note card="cut-ink">{t.common.draft}</Note> : null}
+        {product.status === "hidden" ? <Note card="cut-ink">{t.common.hidden}</Note> : null}
         {draft ? null : left === 0 ? (
-          <Note card="cut-orange">Sold out</Note>
+          <Note card="cut-orange">{t.common.soldOut}</Note>
         ) : left <= 2 ? (
-          <Note card="cut-orange">{`${left} left`}</Note>
+          <Note card="cut-orange">{t.common.left(left)}</Note>
         ) : (
-          <span>{left} left</span>
+          <span>{t.common.left(left)}</span>
         )}
-        {product.aiPending ? <Note card="cut-pink">AI working</Note> : null}
+        {product.aiPending ? <Note card="cut-pink">{t.inventory.aiWorking}</Note> : null}
       </p>
     </article>
   );

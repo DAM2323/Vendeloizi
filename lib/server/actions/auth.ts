@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { MESSAGES } from "@/lib/shared/messages";
 import { err, ok, type Result } from "@/lib/shared/result";
 import { loginSchema, signUpSchema, type LoginInput, type SignUpInput } from "@/lib/shared/schemas";
 import { ownStore } from "../auth";
@@ -20,7 +21,7 @@ export async function signUp(input: SignUpInput): Promise<Result<{ needsEmailCon
     if (error) {
       if (error.code === "user_already_exists" || error.code === "email_exists") return err("EMAIL_TAKEN");
       if (isRateLimit(error)) return err("AUTH_RATE_LIMITED");
-      if (error.code === "weak_password") return err("VALIDATION", { password: "Choose a stronger password." });
+      if (error.code === "weak_password") return err("VALIDATION", { password: MESSAGES.passwordWeak });
       logError("signUp", error);
       return err("INTERNAL");
     }

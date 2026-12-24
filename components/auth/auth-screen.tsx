@@ -7,6 +7,8 @@ import type { AppError, Result } from "@/lib/shared/result";
 import { loginSchema, signUpSchema, type LoginInput, type SignUpInput } from "@/lib/shared/schemas";
 import { check, focusFirstError, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
+import { Prefs } from "@/components/ui/prefs";
 
 type Props = {
   initialError?: AppError;
@@ -19,6 +21,7 @@ type Props = {
 );
 
 export function AuthScreen(props: Props) {
+  const t = useT();
   const { mode } = props;
   const signup = mode === "signup";
   const router = useRouter();
@@ -61,14 +64,17 @@ export function AuthScreen(props: Props) {
   return (
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-2">
       <div className="on-blue px-4 pt-1 pb-8 md:flex md:flex-col md:px-12 md:pt-8">
-        <Link href="/" className="sign inline-flex min-h-12 items-center text-[1.4375rem]">
-          Vendeloizi
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link href="/" className="sign inline-flex min-h-12 items-center text-[1.4375rem]">
+            Vendeloizi
+          </Link>
+          <Prefs className="-mr-3" />
+        </div>
         <h1 className="mt-3 md:my-auto">
           <span
             className={`sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-[2.3rem] md:text-7xl ${signup ? "" : "cut-green"}`}
           >
-            {sent ? "Check your email" : signup ? "Open your store" : "Welcome back"}
+            {sent ? t.auth.sentTitle : signup ? t.auth.signupTitle : t.auth.loginTitle}
           </span>
         </h1>
       </div>
@@ -77,21 +83,20 @@ export function AuthScreen(props: Props) {
         {sent ? (
           <div role="status" className="flex flex-col gap-4 text-lg">
             <p>
-              We sent a link to <strong className="[overflow-wrap:anywhere]">{email}</strong>. Open it to confirm your
-              account, then log in.
+              {t.auth.sentBefore} <strong className="[overflow-wrap:anywhere]">{email}</strong>. {t.auth.sentAfter}
             </p>
-            <p>If it is not there in a few minutes, look in your spam folder.</p>
+            <p>{t.auth.spam}</p>
             <Link href="/login" className="btn w-full">
-              Log in
+              {t.titles.login}
             </Link>
             <button type="button" className="btn-text" onClick={() => setSent(false)}>
-              Use another email
+              {t.auth.otherEmail}
             </button>
           </div>
         ) : (
           <>
             <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-              <Field id="email" label="Email" error={error?.fields?.email}>
+              <Field id="email" label={t.auth.email} error={error?.fields?.email}>
                 {(control) => (
                   <input
                     {...control}
@@ -108,15 +113,15 @@ export function AuthScreen(props: Props) {
               </Field>
               <Field
                 id="password"
-                label="Password"
-                hint={signup ? "At least 8 characters." : undefined}
+                label={t.auth.password}
+                hint={signup ? t.auth.passwordHint : undefined}
                 error={error?.fields?.password}
               >
                 {(control) => (
                   <div className="relative">
                     <input
                       {...control}
-                      className="input pr-20"
+                      className="input pr-24"
                       type={visible ? "text" : "password"}
                       name="password"
                       autoComplete={signup ? "new-password" : "current-password"}
@@ -126,36 +131,36 @@ export function AuthScreen(props: Props) {
                     />
                     <button
                       type="button"
-                      className="btn-text absolute inset-y-0 right-1 w-16"
+                      className="btn-text absolute inset-y-0 right-1 w-20"
                       onClick={() => setVisible(!visible)}
                     >
-                      {visible ? "Hide" : "Show"}
-                      <span className="sr-only"> password</span>
+                      {visible ? t.auth.hide : t.auth.show}
+                      <span className="sr-only"> {t.auth.showSuffix}</span>
                     </button>
                   </div>
                 )}
               </Field>
-              <FormError message={error && !error.fields ? error.message : null} />
+              <FormError error={error?.fields ? null : error} />
               <button type="submit" className="btn w-full" aria-disabled={pending}>
                 {signup
                   ? pending
-                    ? "Creating account..."
-                    : "Create account"
+                    ? t.auth.creating
+                    : t.auth.create
                   : pending
-                    ? "Logging in..."
-                    : "Log in"}
+                    ? t.auth.loggingIn
+                    : t.titles.login}
               </button>
             </form>
             <p className="mt-3 text-center">
-              {signup ? "Already have an account? " : "New here? "}
+              {signup ? t.auth.haveAccount : t.auth.newHere}{" "}
               <Link href={signup ? "/login" : "/signup"} className="btn-text">
-                {signup ? "Log in" : "Start free"}
+                {signup ? t.titles.login : t.landing.start}
               </Link>
             </p>
             {signup ? (
               <p className="text-center">
                 <Link href="/privacy" className="btn-text">
-                  What we do with your data
+                  {t.titles.privacy}
                 </Link>
               </p>
             ) : null}

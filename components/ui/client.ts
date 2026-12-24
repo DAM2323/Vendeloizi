@@ -1,16 +1,15 @@
 "use client";
 
 import type { z } from "zod";
+import { MESSAGES } from "@/lib/shared/messages";
 import { ERROR_MESSAGES, type AppError, type Result } from "@/lib/shared/result";
-
-export const OFFLINE_MESSAGE = "No connection. Check your signal and try again.";
 
 /** Runs a server action. A lost connection throws, so it is turned into a normal error. */
 export async function run<T>(call: () => Promise<Result<T>>): Promise<Result<T>> {
   try {
     return await call();
   } catch {
-    return { ok: false, error: { code: "INTERNAL", message: OFFLINE_MESSAGE } };
+    return { ok: false, error: { code: "INTERNAL", message: MESSAGES.offline } };
   }
 }
 

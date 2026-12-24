@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { CATEGORIES, MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
+import { MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
+import { MESSAGES } from "@/lib/shared/messages";
 import type { AppError, Result } from "@/lib/shared/result";
 import type { SetStatusInput } from "@/lib/shared/schemas";
 import type { AiProgress, Product, Store, Variant } from "@/lib/shared/types";
@@ -14,6 +15,7 @@ import { DemoNotice } from "@/components/store/demo-notice";
 import { focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 import { PageHeader } from "@/components/ui/page-header";
 import { Price } from "@/components/ui/price";
 import { DeleteDialog } from "./delete-dialog";
@@ -22,24 +24,23 @@ import { ProductImages } from "./product-images";
 import type { SaveProduct } from "./review-screen";
 import { useProductDraft } from "./use-product-draft";
 
-const sizeName = (size: string) => (size === ONE_SIZE ? "One size" : size);
-
 function RestockDialog({ size, onClose, onAdd }: { size: string; onClose: () => void; onAdd: (units: number) => void }) {
+  const t = useT();
   const [text, setText] = useState("1");
   const [error, setError] = useState<string>();
   return (
-    <Dialog title={`Add stock, ${size === ONE_SIZE ? "one size" : `size ${size}`}`} onClose={onClose}>
+    <Dialog title={t.detail.restockTitle(size)} onClose={onClose}>
       <form
         noValidate
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           const units = Number(text);
-          if (!Number.isInteger(units) || units < 1 || units > 999) return setError("Enter a number from 1 to 999.");
+          if (!Number.isInteger(units) || units < 1 || units > 999) return setError(MESSAGES.units);
           onAdd(units);
         }}
       >
-        <Field id="restock-units" label="How many came in?" error={error}>
+        <Field id="restock-units" label={t.detail.restockUnits} error={error}>
           {(control) => (
             <input
               {...control}
@@ -55,10 +56,10 @@ function RestockDialog({ size, onClose, onAdd }: { size: string; onClose: () => 
         </Field>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="btn btn-line" onClick={onClose}>
-            Cancel
+            {t.common.cancel}
           </button>
           <button type="submit" className="btn">
-            Add
+            {t.common.add}
           </button>
         </div>
       </form>
@@ -100,6 +101,7 @@ export function DetailScreen({
   initialPending?: boolean;
   initialError?: AppError | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [dialog, setDialog] = useState<"delete" | Variant | null>(initialDialog);
@@ -116,7 +118,7 @@ export function DetailScreen({
   });
   const quantityOf = (variant: Variant) => stock.quantityOf(variant.id, variant.quantity);
   const left = product.variants.reduce((sum, variant) => sum + quantityOf(variant), 0);
-  const name = product.name ?? "Untitled garment";
+  const name = product.name ?? t.common.untitled;
   const hidden = product.status === "hidden";
   const lastVariant = product.variants.find((variant) => variant.id === stock.last?.variantId);
   const target = (variant: Variant) => ({ variantId: variant.id, size: variant.size, name });
@@ -184,34 +186,34 @@ export function DetailScreen({
       <main className="flex-1 px-4 pb-10">
         {justPublished && !hidden ? (
           <div role="status" className="cut cut-green mb-5 px-5 py-4">
-            <p className="sign text-2xl">Published</p>
-            <p>It is in your stock and in your store.</p>
+            <p className="sign text-2xl">{t.detail.published}</p>
+            <p>{t.detail.publishedText}</p>
             <div className="flex flex-wrap gap-x-6">
               <Link href="/app/new" className="btn-text">
-                Snap another garment
+                {t.detail.another}
               </Link>
               <Link href={`/s/${store.slug}`} className="btn-text">
-                See it in my store
+                {t.detail.seeStore}
               </Link>
             </div>
           </div>
         ) : null}
         {hidden ? (
           <p className="mb-5 border-l-4 border-ink pl-3">
-            <strong>Hidden.</strong> Customers can&apos;t see this garment.
+            <strong>{t.detail.hidden}</strong> {t.detail.hiddenText}
           </p>
         ) : null}
-        <FormError message={actionError?.message} />
+        <FormError error={actionError} />
 
         <div className="grid gap-x-12 gap-y-9 md:grid-cols-2">
           <div className="flex flex-col gap-9">
             <section aria-labelledby="stock-title">
               <h2 id="stock-title" className="sign flex items-center justify-between pb-2 text-2xl">
-                Stock
+                {t.detail.stock}
                 {left === 0 ? (
-                  <span className="cut cut-orange px-3 pt-1 pb-1.5 text-xl">Sold out</span>
+                  <span className="cut cut-orange px-3 pt-1 pb-1.5 text-xl">{t.common.soldOut}</span>
                 ) : (
-                  <span className="text-xl">{left} left</span>
+                  <span className="text-xl">{t.common.left(left)}</span>
                 )}
               </h2>
               <ul className="border-b-2 border-ink">
@@ -219,9 +221,11 @@ export function DetailScreen({
                   const quantity = quantityOf(variant);
                   return (
                     <li key={variant.id} className="flex min-h-16 items-center gap-2 border-t-2 border-ink py-1.5">
-                      <span className="sign min-w-0 flex-1 text-2xl [overflow-wrap:anywhere]">{sizeName(variant.size)}</span>
+                      <span className="sign min-w-0 flex-1 text-2xl [overflow-wrap:anywhere]">
+                        {variant.size === ONE_SIZE ? t.common.oneSize : variant.size}
+                      </span>
                       <span className={`text-xl font-bold tabular-nums ${quantity === 0 ? "text-danger" : ""}`}>
-                        {quantity === 0 ? "None" : quantity}
+                        {quantity === 0 ? t.detail.empty : quantity}
                       </span>
                       <button
                         type="button"
@@ -229,23 +233,24 @@ export function DetailScreen({
                         disabled={quantity >= MAX_QUANTITY}
                         onClick={() => setDialog(variant)}
                       >
-                        Add<span className="sr-only"> stock, size {variant.size}</span>
+                        {t.common.add}
+                        <span className="sr-only"> {t.detail.addTo(variant.size)}</span>
                       </button>
                       <button
                         type="button"
                         className="btn min-h-12 px-3.5 text-lg"
-                        aria-label={`Sold one, size ${variant.size}`}
+                        aria-label={t.detail.soldOneOf(variant.size)}
                         aria-disabled={quantity === 0}
                         onClick={() => quantity > 0 && stock.sell(target(variant), quantity)}
                       >
-                        Sold one
+                        {t.detail.soldOne}
                       </button>
                     </li>
                   );
                 })}
               </ul>
             </section>
-            <section aria-label="Photos">
+            <section aria-label={t.images.section}>
               <ProductImages
                 progress={ai.progress}
                 draft={draft}
@@ -262,35 +267,33 @@ export function DetailScreen({
               <>
                 <section aria-labelledby="details-title">
                   <h2 id="details-title" className="sign pb-2 text-2xl">
-                    Details
+                    {t.product.details}
                   </h2>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-                    <dt className="font-bold">Category</dt>
-                    <dd>{product.category ? CATEGORIES[product.category] : "None"}</dd>
-                    <dt className="font-bold">Color</dt>
-                    <dd className="[overflow-wrap:anywhere]">{product.color ?? "None"}</dd>
+                    <dt className="font-bold">{t.product.category}</dt>
+                    <dd>{product.category ? t.categories[product.category] : t.product.none}</dd>
+                    <dt className="font-bold">{t.product.color}</dt>
+                    <dd className="[overflow-wrap:anywhere]">{product.color ?? t.product.none}</dd>
                   </dl>
                 </section>
-                <DemoNotice logOut={logOut}>
-                  You can sell and add stock here. To edit, hide or delete garments, open your own store.
-                </DemoNotice>
+                <DemoNotice logOut={logOut}>{t.demo.detail}</DemoNotice>
               </>
             ) : (
               <>
                 <form ref={form} id="details-form" noValidate onSubmit={save} className="flex flex-col gap-4">
-                  <h2 className="sign text-2xl">Details</h2>
+                  <h2 className="sign text-2xl">{t.product.details}</h2>
                   <ProductFields
                     draft={draft}
                     currency={store.currency}
                     savedStock={new Map(product.variants.map((variant) => [variant.size, quantityOf(variant)]))}
                   />
                 </form>
-                <section aria-label="More actions" className="flex flex-col gap-2 border-t-2 border-ink pt-4">
+                <section aria-label={t.detail.actions} className="flex flex-col gap-2 border-t-2 border-ink pt-4">
                   <button type="button" className="btn btn-line w-full" aria-disabled={pending !== null} onClick={toggleStatus}>
-                    {pending === "status" ? "Saving..." : hidden ? "Show in my store" : "Hide from my store"}
+                    {pending === "status" ? t.common.saving : hidden ? t.detail.show : t.detail.hide}
                   </button>
                   <button type="button" className="btn-text text-danger" onClick={() => setDialog("delete")}>
-                    Delete garment
+                    {t.remove.garment}
                   </button>
                 </section>
               </>
@@ -301,14 +304,14 @@ export function DetailScreen({
       <div className="sticky bottom-0 z-10">
         <StockToast stock={stock} displayed={lastVariant ? quantityOf(lastVariant) : 0} />
         <p role="status" className={saved && !draft.dirty ? "border-t-[3px] border-ink bg-paper px-4 py-3 font-bold" : ""}>
-          {saved && !draft.dirty ? "Changes saved." : ""}
+          {saved && !draft.dirty ? t.common.saved : ""}
         </p>
         {draft.dirty || pending === "save" ? (
           <div className="border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <FormError message={draft.error?.message} />
+            <FormError error={draft.error} />
             <div className="mx-auto max-w-md px-4 pt-3">
               <button type="submit" form="details-form" className="btn w-full" aria-disabled={pending !== null}>
-                {pending === "save" ? "Saving..." : "Save changes"}
+                {pending === "save" ? t.common.saving : t.common.save}
               </button>
             </div>
           </div>
@@ -317,13 +320,13 @@ export function DetailScreen({
 
       {dialog === "delete" ? (
         <DeleteDialog
-          title="Delete this garment?"
+          title={t.remove.garmentTitle}
           pending={pending === "delete"}
           onClose={() => setDialog(null)}
           onDelete={remove}
         >
-          <strong className="[overflow-wrap:anywhere]">{name}</strong>, its photos and its stock will be gone for good. To
-          keep it out of your store only, hide it.
+          <strong className="[overflow-wrap:anywhere]">{name}</strong>
+          {t.remove.garmentText}
         </DeleteDialog>
       ) : dialog ? (
         <RestockDialog

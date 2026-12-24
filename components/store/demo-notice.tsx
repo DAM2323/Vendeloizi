@@ -2,15 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import type { Result } from "@/lib/shared/result";
+import type { AppError, Result } from "@/lib/shared/result";
 import { run } from "@/components/ui/client";
 import { FormError } from "@/components/ui/field";
+import { useT } from "@/components/ui/i18n";
 
 /** Tells visitors of the shared demo what is different, with the way out to a store of their own. */
 export function DemoNotice({ logOut, children }: { logOut: () => Promise<Result<null>>; children: ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   async function leave() {
     if (pending) return;
@@ -19,18 +21,18 @@ export function DemoNotice({ logOut, children }: { logOut: () => Promise<Result<
     const result = await run(logOut);
     if (result.ok) return router.replace("/signup");
     setPending(false);
-    setError(result.error.message);
+    setError(result.error);
   }
 
   return (
-    <section aria-label="Shared demo" className="cut px-5 pt-4 pb-2">
+    <section aria-label={t.demo.label} className="cut px-5 pt-4 pb-2">
       <p>
-        <strong>Shared demo.</strong> {children}
+        <strong>{t.demo.title}</strong> {children}
       </p>
       <button type="button" className="btn-text" aria-disabled={pending} onClick={leave}>
-        {pending ? "Leaving the demo..." : "Create my own store"}
+        {pending ? t.demo.leaving : t.demo.leave}
       </button>
-      <FormError message={error} />
+      <FormError error={error} />
     </section>
   );
 }

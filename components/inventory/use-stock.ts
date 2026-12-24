@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import type { Result } from "@/lib/shared/result";
+import type { AppError, Result } from "@/lib/shared/result";
 import type { AdjustStockInput } from "@/lib/shared/schemas";
 import { run } from "@/components/ui/client";
 
@@ -10,6 +10,7 @@ export type StockTarget = { variantId: string; size: string; name: string };
 
 type Change = { delta: number; undo?: true };
 type Entry = { base: number; queue: Change[]; busy: boolean };
+type Problem = StockTarget & { error: AppError };
 type LastSale = StockTarget & { count: number };
 
 const TOAST_MS = 8000;
@@ -37,7 +38,7 @@ export function useStock({
   const [refreshing, startRefresh] = useTransition();
   const held = busy || refreshing;
   const [last, setLast] = useState<LastSale | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const entries = useRef(new Map<string, Entry>());
   const latest = useRef({ source, held, adjust, onIdle, onLoggedOut });
   useEffect(() => {
@@ -79,11 +80,10 @@ export function useStock({
             entry.base = 0;
             // The undo of a sale that never happened must not add stock.
             entry.queue = entry.queue.filter((change) => change.delta > 0 && !change.undo);
-            setProblem(`No units left in size ${target.size} of ${target.name}.`);
           } else {
             entry.queue = [];
-            setProblem(`${result.error.message} The stock of size ${target.size} did not change.`);
           }
+          setProblem({ ...target, error: result.error });
           setLast(null);
         }
         paint(target.variantId, total(entry));

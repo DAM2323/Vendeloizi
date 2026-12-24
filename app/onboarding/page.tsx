@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingScreen } from "@/components/store/onboarding-screen";
+import { titled } from "@/lib/server/i18n";
 import { createStore } from "@/lib/server/actions/store";
 import { getSession } from "@/lib/server/queries";
 
-export const metadata: Metadata = { title: "Create your store" };
+export const generateMetadata = titled("onboarding");
 
 export default async function Page() {
   const session = await getSession();

@@ -4,30 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { DEFAULT_MODEL_ID, UPLOAD_MODEL_CHOICES } from "@/lib/shared/constants";
-import { ERROR_MESSAGES } from "@/lib/shared/result";
+import { errorText } from "@/lib/shared/i18n";
+import type { AppError } from "@/lib/shared/result";
+import { useT } from "@/components/ui/i18n";
 import { CameraIcon, GalleryIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { newId, PhotoError, preparePhoto, type PhotoProblem } from "./prepare-photo";
 import { uploadPhoto, type ModelChoice, type UploadPhoto } from "./upload-photo";
 
-const PROBLEMS: Record<PhotoProblem, string> = {
-  too_heavy: ERROR_MESSAGES.FILE_TOO_LARGE,
-  unreadable: "We couldn't open that file. Use a JPEG, PNG or WebP photo.",
-  heic: "That photo is in HEIC format and this browser can't open it. Take the photo here with the camera, or save it as JPEG first.",
-};
-
-const MODEL_LABELS: Record<ModelChoice, string> = {
-  womenswear: "Womenswear model",
-  menswear: "Menswear model",
-  none: "No model preview",
-};
-
 type Photo = { blob: Blob; url: string; productId: string };
 export type CaptureState =
-  | { step: "idle"; problem?: string }
+  | { step: "idle"; problem?: PhotoProblem }
   | { step: "preparing" }
   | { step: "uploading"; progress: number }
-  | { step: "failed"; message: string; retry: boolean };
+  | { step: "failed"; error: AppError; retry: boolean };
 
 export function CaptureScreen({
   upload = uploadPhoto,
@@ -40,6 +30,7 @@ export function CaptureScreen({
   initialPreview?: string | null;
   initialCameraDenied?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [state, setState] = useState<CaptureState>(initialState);
   const [preview, setPreview] = useState<string | null>(initialPreview);
@@ -75,11 +66,11 @@ export function CaptureScreen({
       setState({ step: "uploading", progress }),
     );
     if (result.ok) return router.push(`/app/products/${result.data.productId}/processing`);
-    const { code, message } = result.error;
+    const { code } = result.error;
     if (code === "UNAUTHENTICATED") return router.replace("/login");
     if (code === "STORE_REQUIRED") return router.replace("/onboarding");
     const badPhoto = code === "FILE_TOO_LARGE" || code === "UNSUPPORTED_FILE" || code === "INVALID_IMAGE";
-    setState({ step: "failed", message, retry: !badPhoto });
+    setState({ step: "failed", error: result.error, retry: !badPhoto });
   }
 
   async function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -96,7 +87,7 @@ export function CaptureScreen({
       await send();
     } catch (error) {
       setPreview(null);
-      setState({ step: "idle", problem: PROBLEMS[error instanceof PhotoError ? error.problem : "unreadable"] });
+      setState({ step: "idle", problem: error instanceof PhotoError ? error.problem : "unreadable" });
     }
   }
 
@@ -110,7 +101,7 @@ export function CaptureScreen({
       onClick={() => camera.current?.click()}
     >
       <CameraIcon width={36} height={36} />
-      Take a photo
+      {t.capture.take}
     </button>
   );
   const galleryButton = (
@@ -121,13 +112,13 @@ export function CaptureScreen({
       onClick={() => gallery.current?.click()}
     >
       <GalleryIcon width={32} height={32} />
-      Choose from gallery
+      {t.capture.gallery}
     </button>
   );
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <PageHeader title="New garment" backHref="/app" />
+      <PageHeader title={t.titles.capture} backHref="/app" />
       <input
         ref={camera}
         type="file"
@@ -142,10 +133,12 @@ export function CaptureScreen({
       <main className="flex flex-1 flex-col gap-5 px-4 pb-4">
         <div role="alert">
           {state.step === "idle" && state.problem ? (
-            <p className="border-l-4 border-danger px-3 py-1 font-bold text-danger">{state.problem}</p>
+            <p className="border-l-4 border-danger px-3 py-1 font-bold text-danger">
+              {state.problem === "too_heavy" ? t.errors.FILE_TOO_LARGE : t.capture.problems[state.problem]}
+            </p>
           ) : null}
           {state.step === "failed" ? (
-            <p className="border-l-4 border-danger px-3 py-1 font-bold text-danger">{state.message}</p>
+            <p className="border-l-4 border-danger px-3 py-1 font-bold text-danger">{errorText(t, state.error)}</p>
           ) : null}
         </div>
 
@@ -153,17 +146,17 @@ export function CaptureScreen({
           <div className="flex flex-1 flex-col gap-4">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="The photo you picked" className="max-h-[52dvh] w-full bg-ground object-contain" />
+              <img src={preview} alt={t.capture.pickedAlt} className="max-h-[52dvh] w-full bg-ground object-contain" />
             ) : (
               <div className="h-[40dvh] bg-ground" />
             )}
             <p role="status" className="sign text-2xl">
-              {state.step === "preparing" ? "Making the photo lighter..." : state.step === "uploading" ? "Uploading your photo..." : ""}
+              {state.step === "preparing" ? t.capture.preparing : state.step === "uploading" ? t.capture.uploading : ""}
             </p>
             {state.step === "uploading" ? (
               <div
                 role="progressbar"
-                aria-label="Upload"
+                aria-label={t.capture.upload}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={percent}
@@ -177,20 +170,17 @@ export function CaptureScreen({
           <>
             {cameraDenied ? (
               <p className="border-l-4 border-ink pl-3">
-                <strong>The camera is blocked for this site.</strong> Choose a photo from your gallery, or allow the camera
-                in your browser settings.
+                <strong>{t.capture.deniedTitle}</strong> {t.capture.deniedText}
               </p>
             ) : null}
             <div>
               <p>
-                <span className="sign cut inline-block -rotate-1 px-4 pt-2 pb-3 text-2xl">Only the garment, no people</span>
+                <span className="sign cut inline-block -rotate-1 px-4 pt-2 pb-3 text-2xl">{t.capture.tipTitle}</span>
               </p>
-              <p className="mt-3">
-                Lay it flat or put it on a hanger, near a window. Fill the frame and keep the whole garment inside.
-              </p>
+              <p className="mt-3">{t.capture.tipText}</p>
             </div>
             <fieldset>
-              <legend className="label">AI preview on a model</legend>
+              <legend className="label">{t.capture.modelTitle}</legend>
               <div className="flex flex-col">
                 {UPLOAD_MODEL_CHOICES.map((choice) => (
                   <label key={choice} className="flex min-h-12 items-center gap-3 border-t border-soft/40">
@@ -201,16 +191,13 @@ export function CaptureScreen({
                       checked={modelId === choice}
                       onChange={() => setModelId(choice)}
                     />
-                    {MODEL_LABELS[choice]}
+                    {t.capture.models[choice]}
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-base text-soft">
-                AI previews are made by Clothsy AI. It keeps your garment photo and the preview for 90 days and uses them to
-                train its AI. Choose No model preview to skip it.
-              </p>
+              <p className="mt-2 text-base text-soft">{t.capture.modelNote}</p>
               <Link href="/privacy" className="btn-text">
-                What we do with your data
+                {t.titles.privacy}
               </Link>
             </fieldset>
           </>
@@ -222,10 +209,10 @@ export function CaptureScreen({
           {state.step === "failed" && state.retry ? (
             <>
               <button type="button" className="btn min-h-[4.75rem] w-full" onClick={send}>
-                Upload again
+                {t.capture.again}
               </button>
               <button type="button" className="btn btn-line w-full" onClick={() => setState({ step: "idle" })}>
-                Use another photo
+                {t.capture.other}
               </button>
             </>
           ) : cameraDenied ? (
