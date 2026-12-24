@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/* Change the visual direction here: screens only use these names. */
+@theme {
+  --color-*: initial;
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-tarp: #1238c4;
+  --color-ground: #e6ecfc;
+  --color-soft: #3b4468;
+  --color-lemon: #f0ff2b;
+  --color-pink: #ff7ab8;
+  --color-green: #4bee8b;
+  --color-orange: #ff8e24;
+  --color-danger: #b00020;
+}
+
+@layer base {
+  :root {
+    --font-sign: var(--font-protest), "Arial Black", sans-serif;
+    --font-read: var(--font-atkinson), system-ui, sans-serif;
+    --radius-control: 4px;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-block: 5rem 8rem;
+  }
+  body {
+    --ring: var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-read);
+    font-size: 1.0625rem;
+    line-height: 1.45;
+    min-height: 100dvh;
+  }
+  button,
+  select,
+  a,
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .sign {
+    font-family: var(--font-sign);
+    line-height: 1.05;
+  }
+  .on-blue {
+    --ring: var(--color-paper);
+    background: var(--color-tarp);
+    color: var(--color-paper);
+  }
+
+  /* The hand-cut card. Set --card to choose its color. */
+  .cut {
+    position: relative;
+    isolation: isolate;
+    color: var(--color-ink);
+  }
+  .cut::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--card, var(--color-lemon));
+    clip-path: polygon(0 3%, 34% 0, 71% 2.5%, 100% 0, 99% 47%, 100% 97%, 62% 100%, 27% 97.5%, 1% 100%, 1.2% 52%);
+  }
+  .cut-pink {
+    --card: var(--color-pink);
+  }
+  .cut-green {
+    --card: var(--color-green);
+  }
+  .cut-orange {
+    --card: var(--color-orange);
+  }
+  .cut-ink {
+    --card: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--radius-control);
+    font-family: var(--font-sign);
+    font-size: 1.375rem;
+    line-height: 1.1;
+    text-align: center;
+    background: var(--color-tarp);
+    color: var(--color-paper);
+  }
+  .btn:active {
+    translate: 0 1px;
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    background: var(--color-ground);
+    color: var(--color-soft);
+  }
+  .btn-paper {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .btn-line {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  .btn-green {
+    background: var(--color-green);
+    color: var(--color-ink);
+  }
+  .btn-danger {
+    background: var(--color-danger);
+    color: var(--color-paper);
+  }
+  .btn-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 3rem;
+    min-height: 3rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+  }
+  .input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0 0.875rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .input::placeholder {
+    color: var(--color-soft);
+    opacity: 1;
+  }
+  .input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+    box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+
+  .dialog {
+    width: min(100% - 2rem, 26rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 3px solid var(--color-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .dialog::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  .working {
+    background: linear-gradient(90deg, var(--color-tarp) 0 35%, var(--color-ground) 35% 100%);
+    background-size: 285% 100%;
+    animation: working 1.4s linear infinite;
+  }
+}
+
+@keyframes working {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working {
+    animation: none;
+    background: var(--color-tarp);
+  }
+  .btn:active {
+    translate: none;
+  }
+}
