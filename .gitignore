@@ -11,3 +11,9 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 *.tsbuildinfo
+
+# Local only
+.claude/
+CLAUDE.md
+docs/HACKATHON.md
+docs/CLOTHSY_API.md
