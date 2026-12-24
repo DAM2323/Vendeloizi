@@ -8,6 +8,7 @@ import { loginSchema, signUpSchema, type LoginInput, type SignUpInput } from "@/
 import { check, focusFirstError, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
 import { useT } from "@/components/ui/i18n";
+import { Logo } from "@/components/ui/logo";
 import { Prefs } from "@/components/ui/prefs";
 
 type Props = {
@@ -65,8 +66,8 @@ export function AuthScreen(props: Props) {
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-2">
       <header className="on-blue px-4 pt-1 pb-8 md:flex md:flex-col md:px-12 md:pt-8">
         <div className="flex items-center justify-between">
-          <Link href="/" className="sign inline-flex min-h-12 items-center text-[1.4375rem]">
-            Vendeloizi
+          <Link href="/" className="inline-flex min-h-12 items-center">
+            <Logo tone="onDark" className="h-9 lg:h-14" />
           </Link>
           <Prefs className="-mr-3" />
         </div>

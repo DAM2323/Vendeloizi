@@ -6,10 +6,13 @@ import type {
   AiJobStatus,
   AiJobView,
   AiProgress,
+  Dashboard,
   Product,
   ProductImage,
   PublicCatalog,
   PublicProduct,
+  Sale,
+  SalesPage,
   Store,
   Variant,
 } from "@/lib/shared/types";
@@ -199,3 +202,56 @@ export const reject = (code: ErrorCode, fields?: Record<string, string>) => asyn
 /** A server that never answers: keeps a screen in its loading state. */
 export const never = () => new Promise<never>(() => {});
 export const neverAdvance = () => new Promise<Result<AiAdvance>>(() => {});
+
+/** One moment for every sale, so that the gallery looks the same on every visit: Dec 24, 4:30 PM in Lima. */
+export const NOW = Date.parse("2026-12-24T21:30:00.000Z");
+const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+const sale = (id: string, minutes: number, change: Partial<Sale> = {}): Sale => ({
+  id,
+  productId: "p1",
+  name: "Striped cotton tee",
+  size: "M",
+  price: 39.9,
+  soldAt: minutesAgo(minutes),
+  imageId: "tee-photo#original",
+  ...change,
+});
+export const sales: Sale[] = [
+  sale("s1", 4),
+  sale("s2", 180, { productId: "p2", name: "Denim jacket", size: "L", price: 1119, imageId: "jacket-photo#original" }),
+  sale("s3", 325, { productId: null, name: "Old polo that was deleted", size: "ONE SIZE", price: 25, imageId: null }),
+  sale("s4", 1500, { productId: "p3", name: "Dotted midi dress with a very long name", price: 85, imageId: "dress#original" }),
+  sale("s5", 4400, { size: "S" }),
+];
+const DAYS = ["18", "19", "20", "21", "22", "23", "24"].map((day) => `2026-12-${day}`);
+const day = (units: number[]) => DAYS.map((date, index) => ({ date, units: units[index], amount: units[index] * 39.9 }));
+
+export const dashboard: Dashboard = {
+  today: { units: 3, amount: 1183.9 },
+  week: { units: 14, amount: 1638.6 },
+  days: day([1, 2, 1, 4, 3, 0, 3]),
+  stock: { units: 47, garments: 5 },
+  low: {
+    count: 7,
+    items: [
+      { productId: "p2", variantId: "p2-M", name: "Denim jacket", size: "M", quantity: 1, imageId: "jacket-photo#original" },
+      { productId: "p2", variantId: "p2-L", name: "Denim jacket", size: "L", quantity: 1, imageId: "jacket-photo#original" },
+      { productId: "p3", variantId: "p3-L", name: "Dotted midi dress", size: "L", quantity: 1, imageId: "dress#original" },
+    ],
+  },
+  recentSales: sales,
+  recentProducts: products,
+  steps: { hasGarment: true, hasPublished: true },
+};
+const nothing = { units: 0, amount: 0 };
+export const newStore: Dashboard = {
+  today: nothing,
+  week: nothing,
+  days: day([0, 0, 0, 0, 0, 0, 0]),
+  stock: { units: 0, garments: 0 },
+  low: { count: 0, items: [] },
+  recentSales: [],
+  recentProducts: [],
+  steps: { hasGarment: false, hasPublished: false },
+};
+export const salesPage: SalesPage = { period: "7d", total: { units: 14, amount: 1638.6 }, sales, truncated: false };

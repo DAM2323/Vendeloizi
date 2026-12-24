@@ -1,35 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { AppError, Result } from "@/lib/shared/result";
-import type { AdjustStockInput } from "@/lib/shared/schemas";
+import type { AdjustStockInput, SellUnitInput, UndoSaleInput } from "@/lib/shared/schemas";
 import { run } from "@/components/ui/client";
+import { newId } from "@/components/ui/new-id";
+import { StockQueue, type QueueHandlers, type StockChange, type StockTarget } from "./stock-queue";
 
-export type AdjustStock = (input: AdjustStockInput) => Promise<Result<{ quantity: number }>>;
-export type StockTarget = { variantId: string; size: string; name: string };
+export type { StockTarget };
+export type StockActions = {
+  sellUnit: (input: SellUnitInput) => Promise<Result<{ quantity: number }>>;
+  undoSale: (input: UndoSaleInput) => Promise<Result<{ quantity: number | null }>>;
+  adjustStock: (input: AdjustStockInput) => Promise<Result<{ quantity: number }>>;
+};
+/** What the notice at the bottom says. */
+type Notice =
+  | (StockTarget & { kind: "sold"; saleIds: string[] })
+  | (StockTarget & { kind: "added"; units: number })
+  | (StockTarget & { kind: "problem"; error: AppError })
+  | { kind: "text"; text: string };
 
-type Change = { delta: number; undo?: true };
-type Entry = { base: number; queue: Change[]; busy: boolean };
-type Problem = StockTarget & { error: AppError };
-type LastSale = StockTarget & { count: number };
-
-const TOAST_MS = 8000;
-const total = (entry: Entry) => entry.base + entry.queue.reduce((sum, change) => sum + change.delta, 0);
+const NOTICE_MS = 8000;
 
 /**
- * Optimistic stock. Taps show at once and are sent one by one for each size, so fast taps are never lost
- * and the server quantity always wins. `source` is the server data the quantities came from: when a new
- * version arrives, the local numbers are dropped. Not while a change or the refresh after it is under way:
- * that version may have been read before the change.
+ * Optimistic stock. Taps show at once and a queue sends them. `source` is the server data the quantities
+ * came from: when a new version arrives, the local numbers are dropped. Not while a change or the refresh
+ * after it is under way: that version may have been read before the change.
  */
 export function useStock({
   source,
-  adjust,
+  actions,
   onIdle,
   onLoggedOut,
 }: {
   source: unknown;
-  adjust: AdjustStock;
+  actions: StockActions;
   onIdle: () => void;
   onLoggedOut: () => void;
 }) {
@@ -37,106 +42,75 @@ export function useStock({
   const [busy, setBusy] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const held = busy || refreshing;
-  const [last, setLast] = useState<LastSale | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const entries = useRef(new Map<string, Entry>());
-  const latest = useRef({ source, held, adjust, onIdle, onLoggedOut });
-  useEffect(() => {
-    latest.current = { source, held, adjust, onIdle, onLoggedOut };
-  });
+  const [notice, setNotice] = useState<Notice | null>(null);
 
-  useEffect(() => {
-    if (!last && !problem) return;
-    const timer = setTimeout(() => {
-      setLast(null);
-      setProblem(null);
-    }, TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [last, problem]);
-
-  const paint = useCallback((variantId: string, value: number) => {
-    const { source: current, held: keep } = latest.current;
-    setShown((state) => ({
-      source: current,
-      values: { ...(keep || state.source === current ? state.values : {}), [variantId]: value },
-    }));
-  }, []);
-
-  const pump = useCallback(
-    async (target: StockTarget, entry: Entry) => {
-      if (entry.busy) return;
-      entry.busy = true;
-      while (entry.queue.length > 0) {
-        const { delta } = entry.queue[0];
-        const result = await run(() => latest.current.adjust({ variantId: target.variantId, delta }));
-        entry.queue.shift();
-        if (result.ok) {
-          entry.base = result.data.quantity;
-        } else if (result.error.code === "UNAUTHENTICATED") {
-          entry.queue = [];
-          latest.current.onLoggedOut();
-        } else {
-          if (result.error.code === "OUT_OF_STOCK") {
-            entry.base = 0;
-            // The undo of a sale that never happened must not add stock.
-            entry.queue = entry.queue.filter((change) => change.delta > 0 && !change.undo);
-          } else {
-            entry.queue = [];
-          }
-          setProblem({ ...target, error: result.error });
-          setLast(null);
-        }
-        paint(target.variantId, total(entry));
-      }
-      entries.current.delete(target.variantId);
-      if (entries.current.size > 0) return;
+  const handlers: QueueHandlers = {
+    send: (variantId, change: StockChange) =>
+      run<{ quantity: number | null }>(() =>
+        change.kind === "sell"
+          ? actions.sellUnit({ saleId: change.saleId, variantId })
+          : change.kind === "undo"
+            ? actions.undoSale({ saleId: change.saleId })
+            : actions.adjustStock({ variantId, delta: change.units }),
+      ),
+    onQuantity: (variantId, value) =>
+      setShown((state) => ({
+        source,
+        values: { ...(held || state.source === source ? state.values : {}), [variantId]: value },
+      })),
+    onProblem: (target, error) => setNotice({ kind: "problem", ...target, error }),
+    onLoggedOut,
+    onIdle: () => {
       setBusy(false);
-      startRefresh(() => latest.current.onIdle());
+      startRefresh(onIdle);
     },
-    [paint],
-  );
+  };
+  const latest = useRef(handlers);
+  useEffect(() => {
+    latest.current = handlers;
+  });
+  const queue = useRef<StockQueue>(undefined);
 
-  const change = useCallback(
-    (target: StockTarget, displayed: number, next: Change) => {
-      const entry = entries.current.get(target.variantId) ?? { base: displayed, queue: [], busy: false };
-      if (total(entry) + next.delta < 0) return false;
-      entries.current.set(target.variantId, entry);
-      const tail = entry.queue.at(-1);
-      // Undoing a tap that was not sent yet simply removes it.
-      if (next.undo && entry.queue.length > 1 && tail?.delta === -1) entry.queue.pop();
-      else entry.queue.push(next);
-      setBusy(true);
-      paint(target.variantId, total(entry));
-      void pump(target, entry);
-      return true;
-    },
-    [paint, pump],
-  );
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-  const quantityOf = (variantId: string, serverQuantity: number) =>
-    held || shown.source === source ? (shown.values[variantId] ?? serverQuantity) : serverQuantity;
+  function change(target: StockTarget, displayed: number, next: StockChange) {
+    queue.current ??= new StockQueue(() => latest.current);
+    const accepted = queue.current.push(target, displayed, next);
+    if (accepted) setBusy(true);
+    return accepted;
+  }
 
   return {
-    last,
-    problem,
-    quantityOf,
+    notice,
+    /** Announces something that is not a change of stock, for example a garment that was hidden. */
+    say: (text: string) => setNotice({ kind: "text", text }),
+    quantityOf: (variantId: string, serverQuantity: number) =>
+      held || shown.source === source ? (shown.values[variantId] ?? serverQuantity) : serverQuantity,
     sell(target: StockTarget, displayed: number) {
-      setProblem(null);
-      if (!change(target, displayed, { delta: -1 })) return;
-      setLast((previous) => ({
+      const saleId = newId();
+      if (!change(target, displayed, { kind: "sell", saleId })) return;
+      setNotice((previous) => ({
         ...target,
-        count: previous?.variantId === target.variantId ? previous.count + 1 : 1,
+        kind: "sold",
+        saleIds:
+          previous?.kind === "sold" && previous.variantId === target.variantId ? [...previous.saleIds, saleId] : [saleId],
       }));
     },
     restock(target: StockTarget, displayed: number, units: number) {
-      setProblem(null);
-      setLast(null);
-      change(target, displayed, { delta: units });
+      if (change(target, displayed, { kind: "add", units })) setNotice({ ...target, kind: "added", units });
     },
+    /** Takes back the last sale of the notice. `displayed` is the quantity of its size on screen. */
     undo(displayed: number) {
-      if (!last) return;
-      change(last, displayed, { delta: 1, undo: true });
-      setLast(last.count > 1 ? { ...last, count: last.count - 1 } : null);
+      if (notice?.kind !== "sold") return;
+      const saleId = notice.saleIds.at(-1);
+      if (!saleId) return;
+      change(notice, displayed, { kind: "undo", saleId });
+      setNotice(notice.saleIds.length > 1 ? { ...notice, saleIds: notice.saleIds.slice(0, -1) } : null);
     },
   };
 }
+export type Stock = ReturnType<typeof useStock>;

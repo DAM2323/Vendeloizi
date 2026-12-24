@@ -14,7 +14,7 @@ export default function AppError({ reset }: { reset: () => void }) {
           <button type="button" className="btn" onClick={reset}>
             {t.common.tryAgain}
           </button>
-          <Link href="/app" className="btn-text">
+          <Link href="/app/garments" className="btn-text">
             {t.loadError.inventory}
           </Link>
         </>

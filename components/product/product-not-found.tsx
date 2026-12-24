@@ -10,7 +10,7 @@ export function ProductNotFound() {
     <MessageScreen
       title={t.notFound.garmentTitle}
       action={
-        <Link href="/app" className="btn">
+        <Link href="/app/garments" className="btn">
           {t.loadError.inventory}
         </Link>
       }

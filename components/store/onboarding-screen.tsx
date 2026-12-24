@@ -9,6 +9,7 @@ import type { Store } from "@/lib/shared/types";
 import { check, focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
 import { useT } from "@/components/ui/i18n";
+import { Logo } from "@/components/ui/logo";
 
 /** "Moda Ñusta, 2" becomes "moda-nusta-2". */
 function slugify(name: string): string {
@@ -66,8 +67,9 @@ export function OnboardingScreen({
 
   return (
     <div className="min-h-dvh">
-      <header className="on-blue px-4 pt-6 pb-7">
+      <header className="on-blue px-4 pt-3 pb-7">
         <div className="mx-auto max-w-md">
+          <Logo tone="onDark" className="mb-4 h-9" />
           <h1>
             <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">{t.store.onboardingTitle}</span>
           </h1>

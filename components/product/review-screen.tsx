@@ -72,7 +72,7 @@ export function ReviewScreen({
     draft.setError(null);
     const result = await run(() => saveProduct(input.data, intent));
     if (!result.ok) return fail(result.error);
-    router.replace(intent === "publish" ? `/app/products/${product.id}?published=1` : "/app");
+    router.replace(intent === "publish" ? `/app/products/${product.id}?published=1` : "/app/garments");
   }
 
   async function remove() {
@@ -80,7 +80,7 @@ export function ReviewScreen({
     setPending("delete");
     draft.setError(null);
     const result = await run(() => deleteProduct(product.id));
-    if (result.ok || result.error.code === "NOT_FOUND") return router.replace("/app");
+    if (result.ok || result.error.code === "NOT_FOUND") return router.replace("/app/garments");
     setDialog(null);
     fail(result.error);
   }
@@ -95,7 +95,7 @@ export function ReviewScreen({
         void submit("publish");
       }}
     >
-      <PageHeader title={t.titles.review} backHref="/app" />
+      <PageHeader title={t.titles.review} backHref="/app/garments" />
       <main className="grid flex-1 content-start gap-x-12 gap-y-5 px-4 pb-8 md:grid-cols-[1fr_1fr]">
         <ProductImages
           progress={ai.progress}

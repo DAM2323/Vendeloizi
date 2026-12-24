@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import {
+  admin,
   demoSlug,
   expect,
   fillAndPublish,
@@ -71,4 +73,42 @@ test("the owner of the demo store, with the password, keeps every action", async
   await expect(page.getByRole("button", { name: "Delete garment", exact: true })).toBeVisible();
   await page.goto("/app/settings");
   await expect(page.getByLabel("Store name", { exact: true })).toBeVisible();
+});
+
+test.describe("the demo on a computer", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the panel does not offer what the demo blocks", async ({ page, makeSeller }) => {
+    const owner = await makeSeller({ slug: demoSlug() });
+    await seedProduct(owner, { name: "Polo Compartido", status: "published", sizes: { M: 5 } });
+    const { error } = await admin()
+      .from("sales")
+      .insert({ id: randomUUID(), store_id: owner.storeId, name: "Venta Antigua", size: "M", price: 30, sold_at: new Date(Date.now() - 11 * 60_000).toISOString() });
+    if (error) throw error;
+    await page.goto("/");
+    await tryDemo(page).click();
+    await page.waitForURL(/\/app$/);
+    const main = page.getByRole("main");
+    await expect(main.getByText("Shared demo. Other visitors see what you publish.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Edit" })).toHaveCount(0);
+
+    await page.goto("/app/garments");
+    const row = page.getByRole("row", { name: /Polo Compartido/ });
+    await expect(row.getByRole("button")).toHaveText(["Sell Polo Compartido", "Add Polo Compartido"]);
+    await expect(row.getByRole("link", { name: "Edit" })).toHaveCount(0);
+    await row.getByRole("button", { name: "Sell Polo Compartido" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "M 5 left" }).click();
+    await expect(row.getByText("M 4", { exact: true })).toBeVisible();
+    await expect.poll(async () => (await admin().from("sales").select("id").eq("store_id", owner.storeId!)).data?.length).toBe(2);
+
+    // Only what was just sold can be taken back.
+    await page.goto("/app/sales?period=30d");
+    await expect(main.getByText("You can undo a sale for 10 minutes after you mark it.")).toBeVisible();
+    await expect(main.getByText("Venta Antigua")).toBeVisible();
+    await expect(main.getByRole("button", { name: /^Undo/ })).toHaveCount(1);
+    await main.getByRole("button", { name: /^Undo Polo Compartido, M/ }).click();
+    await page.getByRole("button", { name: "Undo sale", exact: true }).click();
+    await expect(page.getByText("Sale undone. That size now has 5 in stock.")).toBeVisible();
+    await expect(main.getByRole("button", { name: /^Undo/ })).toHaveCount(0);
+  });
 });

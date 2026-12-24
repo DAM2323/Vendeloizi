@@ -50,7 +50,7 @@ export function ProcessingScreen({
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <PageHeader title={active ? t.titles.processing : failed ? t.ai.titleFailed : t.ai.titleDone} backHref="/app" />
+      <PageHeader title={active ? t.titles.processing : failed ? t.ai.titleFailed : t.ai.titleDone} backHref="/app/garments" />
       <main className="flex flex-1 flex-col gap-5 px-4 pb-6">
         {photo ? (
           <figure className="relative">

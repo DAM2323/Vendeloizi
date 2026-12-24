@@ -2,9 +2,13 @@ import { redirect } from "next/navigation";
 import { DetailScreen } from "@/components/product/detail-screen";
 import { retryAiJob } from "@/lib/server/actions/ai";
 import { logOut } from "@/lib/server/actions/auth";
-import { adjustStock, deleteProduct, saveProduct, setProductStatus } from "@/lib/server/actions/products";
-import { requireStore } from "../../require-store";
-import { loadGarment } from "./load";
+import { deleteProduct, saveProduct, setProductStatus } from "@/lib/server/actions/products";
+import { titled } from "@/lib/server/i18n";
+import { loadGarment } from "../../../products/[id]/load";
+import { requireStore } from "../../../require-store";
+import { stockActions } from "../../stock-actions";
+
+export const generateMetadata = titled("inventory");
 
 export default async function Page({ params, searchParams }: PageProps<"/app/products/[id]">) {
   const { store, isDemo } = await requireStore();
@@ -20,7 +24,7 @@ export default async function Page({ params, searchParams }: PageProps<"/app/pro
       justPublished={(await searchParams).published === "1"}
       saveProduct={saveProduct}
       setProductStatus={setProductStatus}
-      adjustStock={adjustStock}
+      stockActions={stockActions}
       deleteProduct={deleteProduct}
       logOut={logOut}
       retry={retryAiJob}

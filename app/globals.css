@@ -60,7 +60,8 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-block: 5rem 8rem;
+    /* Room for what stays at the bottom: navigation, notice of a sale and save button. */
+    scroll-padding-block: 5rem 13rem;
   }
   body {
     --ring: var(--color-ink);
@@ -114,6 +115,39 @@
     display: var(--when-dark);
   }
 
+  /* The seller's pages. --bar is the height of the bottom navigation: sticky notices sit on top of it. */
+  .panel {
+    --bar: calc(5rem + env(safe-area-inset-bottom));
+  }
+  @media (width >= 64rem) {
+    .panel {
+      --bar: 0px;
+    }
+  }
+  /* Blue under the header on phones, plain on computers, where the navigation is already blue. */
+  .band {
+    @media (width < 64rem) {
+      --ring: var(--color-chalk);
+      background: var(--color-band);
+      color: var(--color-chalk);
+    }
+  }
+  /* A number that always fits its card. --n is how many characters it has. */
+  .figure-box {
+    container-type: inline-size;
+  }
+  .figure-text {
+    font-size: clamp(0.875rem, calc(190cqw / var(--n)), 2.75rem);
+    white-space: nowrap;
+  }
+  .tag {
+    display: inline-block;
+    padding: 0.1875rem 0.5625rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
   /* The hand-cut card. Set --card to choose its color. */
   .cut {
     position: relative;
@@ -137,6 +171,9 @@
   }
   .cut-orange {
     --card: var(--color-orange);
+  }
+  .cut-pale {
+    --card: var(--color-cutout);
   }
   .cut-ink {
     --card: var(--color-ink);

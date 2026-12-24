@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
-import { MESSAGES } from "@/lib/shared/messages";
 import type { AppError, Result } from "@/lib/shared/result";
 import type { SetStatusInput } from "@/lib/shared/schemas";
 import type { AiProgress, Product, Store, Variant } from "@/lib/shared/types";
 import { useAiProgress, type AdvanceJob, type RetryJob } from "@/components/ai/use-ai-progress";
+import { RestockDialog } from "@/components/inventory/stock-dialogs";
 import { StockToast } from "@/components/inventory/stock-toast";
-import { useStock, type AdjustStock } from "@/components/inventory/use-stock";
+import { useStock, type StockActions } from "@/components/inventory/use-stock";
+import { WIDTH } from "@/components/panel/panel-frame";
 import { DemoNotice } from "@/components/store/demo-notice";
 import { focusFirstError, needsLogin, run } from "@/components/ui/client";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/field";
+import { FormError } from "@/components/ui/field";
 import { useT } from "@/components/ui/i18n";
 import { PageHeader } from "@/components/ui/page-header";
 import { Price } from "@/components/ui/price";
@@ -24,49 +24,6 @@ import { ProductImages } from "./product-images";
 import type { SaveProduct } from "./review-screen";
 import { useProductDraft } from "./use-product-draft";
 
-function RestockDialog({ size, onClose, onAdd }: { size: string; onClose: () => void; onAdd: (units: number) => void }) {
-  const t = useT();
-  const [text, setText] = useState("1");
-  const [error, setError] = useState<string>();
-  return (
-    <Dialog title={t.detail.restockTitle(size)} onClose={onClose}>
-      <form
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const units = Number(text);
-          if (!Number.isInteger(units) || units < 1 || units > 999) return setError(MESSAGES.units);
-          onAdd(units);
-        }}
-      >
-        <Field id="restock-units" label={t.detail.restockUnits} error={error}>
-          {(control) => (
-            <input
-              {...control}
-              autoFocus
-              className="input text-2xl font-bold"
-              inputMode="numeric"
-              maxLength={3}
-              value={text}
-              onFocus={(event) => event.target.select()}
-              onChange={(event) => setText(event.target.value.replace(/\D/g, ""))}
-            />
-          )}
-        </Field>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn btn-line" onClick={onClose}>
-            {t.common.cancel}
-          </button>
-          <button type="submit" className="btn">
-            {t.common.add}
-          </button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
 export function DetailScreen({
   product,
   progress: initialProgress,
@@ -75,7 +32,7 @@ export function DetailScreen({
   justPublished = false,
   saveProduct,
   setProductStatus,
-  adjustStock,
+  stockActions,
   deleteProduct,
   logOut,
   retry,
@@ -92,7 +49,7 @@ export function DetailScreen({
   justPublished?: boolean;
   saveProduct: SaveProduct;
   setProductStatus: (input: SetStatusInput) => Promise<Result<{ status: ProductStatus }>>;
-  adjustStock: AdjustStock;
+  stockActions: StockActions;
   deleteProduct: (productId: string) => Promise<Result<null>>;
   logOut: () => Promise<Result<null>>;
   retry: RetryJob;
@@ -112,7 +69,7 @@ export function DetailScreen({
   const draft = useProductDraft(product, null);
   const stock = useStock({
     source: product,
-    adjust: adjustStock,
+    actions: stockActions,
     onIdle: () => router.refresh(),
     onLoggedOut: () => router.replace("/login"),
   });
@@ -120,7 +77,6 @@ export function DetailScreen({
   const left = product.variants.reduce((sum, variant) => sum + quantityOf(variant), 0);
   const name = product.name ?? t.common.untitled;
   const hidden = product.status === "hidden";
-  const lastVariant = product.variants.find((variant) => variant.id === stock.last?.variantId);
   const target = (variant: Variant) => ({ variantId: variant.id, size: variant.size, name });
 
   function failed(error: AppError) {
@@ -169,21 +125,23 @@ export function DetailScreen({
     setPending("delete");
     setActionError(null);
     const result = await run(() => deleteProduct(product.id));
-    if (result.ok || result.error.code === "NOT_FOUND") return router.replace("/app");
+    if (result.ok || result.error.code === "NOT_FOUND") return router.replace("/app/garments");
     setDialog(null);
     failed(result.error);
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
-      <PageHeader title={name} backHref="/app">
-        {product.price !== null ? (
-          <span className="cut shrink-0 rotate-2 px-3 pt-2 pb-1.5">
-            <Price amount={product.price} currency={store.currency} className="text-[1.625rem]" />
-          </span>
-        ) : null}
-      </PageHeader>
-      <main className="flex-1 px-4 pb-10">
+    <div className="flex flex-1 flex-col">
+      <div className="mx-auto w-full max-w-[112rem] lg:px-5 lg:pt-4 xl:px-8">
+        <PageHeader title={name} backHref="/app/garments">
+          {product.price !== null ? (
+            <span className="cut shrink-0 rotate-2 px-3 pt-2 pb-1.5">
+              <Price amount={product.price} currency={store.currency} className="text-[1.625rem]" />
+            </span>
+          ) : null}
+        </PageHeader>
+      </div>
+      <main className={`${WIDTH} flex-1 pb-10`}>
         {justPublished && !hidden ? (
           <div role="status" className="cut cut-green mb-5 px-5 py-4">
             <p className="sign text-2xl">{t.detail.published}</p>
@@ -301,13 +259,13 @@ export function DetailScreen({
           </div>
         </div>
       </main>
-      <footer className="sticky bottom-0 z-10">
-        <StockToast stock={stock} displayed={lastVariant ? quantityOf(lastVariant) : 0} />
+      <footer className="sticky bottom-(--bar) z-10">
+        <StockToast stock={stock} variants={product.variants} />
         <p role="status" className={saved && !draft.dirty ? "border-t-[3px] border-ink bg-paper px-4 py-3 font-bold" : ""}>
           {saved && !draft.dirty ? t.common.saved : ""}
         </p>
         {draft.dirty || pending === "save" ? (
-          <div className="border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="border-t-[3px] border-ink bg-paper pb-3 lg:pb-4">
             <FormError error={draft.error} />
             <div className="mx-auto max-w-md px-4 pt-3">
               <button type="submit" form="details-form" className="btn w-full" aria-disabled={pending !== null}>
@@ -330,9 +288,10 @@ export function DetailScreen({
         </DeleteDialog>
       ) : dialog ? (
         <RestockDialog
-          size={dialog.size}
+          name={name}
+          sizes={[dialog]}
           onClose={() => setDialog(null)}
-          onAdd={(units) => {
+          onAdd={(_, units) => {
             stock.restock(target(dialog), quantityOf(dialog), units);
             setDialog(null);
           }}

@@ -187,6 +187,7 @@ test("sold one, undo, and out of stock", async ({ page, makeSeller }) => {
   const product = await seedProduct(seller, { name, status: "published", sizes: { M: 1 } });
   await logIn(page, seller);
   // The size and the number on the tab are part of its name.
+  await page.goto("/app/garments");
   await expect(page.getByRole("button", { name: `Sell one ${name}, size M 1 in stock`, exact: true })).toBeVisible();
   await page.goto(`/app/products/${product.id}`);
   await soldOneM(page).click();
@@ -239,7 +240,7 @@ test("delete asks first, then removes the garment", async ({ page, makeSeller })
 
   await page.getByRole("button", { name: "Delete garment", exact: true }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/\/app\/garments$/);
   expect(await productRows(seller.storeId!, name)).toHaveLength(0);
 });
 
@@ -260,7 +261,7 @@ test("delete draft asks first, then removes the draft", async ({ page, makeSelle
 
   await ask.click();
   await page.getByRole("button", { name: "Delete", exact: true }).dblclick();
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/\/app\/garments$/);
   await expect(page.getByText("Your rack is empty")).toBeVisible();
   expect(await productRows(seller.storeId!, name)).toHaveLength(0);
 });

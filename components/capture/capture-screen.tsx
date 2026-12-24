@@ -9,7 +9,8 @@ import type { AppError } from "@/lib/shared/result";
 import { useT } from "@/components/ui/i18n";
 import { CameraIcon, GalleryIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { newId, PhotoError, preparePhoto, type PhotoProblem } from "./prepare-photo";
+import { newId } from "@/components/ui/new-id";
+import { PhotoError, preparePhoto, type PhotoProblem } from "./prepare-photo";
 import { uploadPhoto, type ModelChoice, type UploadPhoto } from "./upload-photo";
 
 type Photo = { blob: Blob; url: string; productId: string };
@@ -118,7 +119,7 @@ export function CaptureScreen({
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <PageHeader title={t.titles.capture} backHref="/app" />
+      <PageHeader title={t.titles.capture} backHref="/app/garments" />
       <input
         ref={camera}
         type="file"

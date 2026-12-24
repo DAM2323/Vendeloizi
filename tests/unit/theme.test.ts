@@ -41,6 +41,7 @@ const TEXT: [string, string][] = [
   ["coal", "chalk"], // landing button
   ["chalk", "coal"], // sale notice
   ["lemon", "coal"], // undo
+  ["coal", "cutout"], // pale cards of the overview
   ...CARDS.map((card): [string, string] => ["coal", card]),
 ];
 /** Controls, focus rings and other marks that must be told apart. */

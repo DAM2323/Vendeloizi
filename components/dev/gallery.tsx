@@ -9,9 +9,14 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { CaptureScreen, type CaptureState } from "@/components/capture/capture-screen";
 import { CatalogScreen } from "@/components/catalog/catalog-screen";
 import { StoreNotFound } from "@/components/catalog/store-not-found";
-import { InventoryError, InventoryLoading, InventoryScreen } from "@/components/inventory/inventory-screen";
+import { InventoryScreen } from "@/components/inventory/inventory-screen";
 import { LandingScreen } from "@/components/landing/landing-screen";
-import type { AdjustStock } from "@/components/inventory/use-stock";
+import type { StockActions } from "@/components/inventory/use-stock";
+import { InventoryError, OverviewError, SalesError } from "@/components/panel/errors";
+import { OverviewScreen } from "@/components/panel/overview-screen";
+import { PanelFrame } from "@/components/panel/panel-frame";
+import { PanelLoading } from "@/components/panel/parts";
+import { SalesScreen } from "@/components/panel/sales-screen";
 import { DetailScreen } from "@/components/product/detail-screen";
 import { ProductNotFound } from "@/components/product/product-not-found";
 import { ReviewScreen } from "@/components/product/review-screen";
@@ -20,29 +25,73 @@ import { OnboardingScreen } from "@/components/store/onboarding-screen";
 import { ImageSourceContext } from "@/components/ui/product-image";
 import * as f from "./fixtures";
 
+type Quantity = { id: string; quantity: number };
+
 /** Behaves like the server: slow, counts down and refuses to go below zero. */
-function fakeAdjust(products: Product[], fail = false): AdjustStock {
-  const stock = new Map(products.flatMap((p) => p.variants).map((v) => [v.id, v.quantity]));
-  return async ({ variantId, delta }) => {
+function fakeStock(variants: Quantity[], fail = false): StockActions {
+  const stock = new Map(variants.map((v) => [v.id, v.quantity]));
+  const sold = new Map<string, string>();
+  const move = async (variantId: string, delta: number) => {
     await new Promise((resolve) => setTimeout(resolve, 400));
-    if (fail) return f.reject("OUT_OF_STOCK")();
     const quantity = (stock.get(variantId) ?? 0) + delta;
-    if (quantity < 0) return f.reject("OUT_OF_STOCK")();
+    if (fail || quantity < 0) return f.reject("OUT_OF_STOCK")();
     stock.set(variantId, quantity);
-    return { ok: true, data: { quantity } };
+    return { ok: true as const, data: { quantity } };
+  };
+  return {
+    sellUnit: ({ saleId, variantId }) => {
+      sold.set(saleId, variantId);
+      return move(variantId, -1);
+    },
+    undoSale: ({ saleId }) => move(sold.get(saleId) ?? "", 1),
+    adjustStock: ({ variantId, delta }) => move(variantId, delta),
   };
 }
+const variantsOf = (products: Product[]) => products.flatMap((product) => product.variants);
 
-const inventory = (change: Partial<Parameters<typeof InventoryScreen>[0]> = {}) => (
+const panel = (path: string, screen: ReactNode) => (
+  <PanelFrame store={f.store} logOut={f.reject("INTERNAL")} path={path}>
+    {screen}
+  </PanelFrame>
+);
+const overview = (change: Partial<Parameters<typeof OverviewScreen>[0]> = {}) => {
+  const dashboard = change.dashboard ?? f.dashboard;
+  const low = dashboard.low.items.map((item) => ({ id: item.variantId, quantity: item.quantity }));
+  return panel(
+    "/app",
+    <OverviewScreen
+      store={f.store}
+      dashboard={dashboard}
+      stockActions={fakeStock(low)}
+      logOut={f.reject("INTERNAL")}
+      {...change}
+    />,
+  );
+};
+const sales = (change: Partial<Parameters<typeof SalesScreen>[0]> = {}) =>
+  panel(
+    "/app/sales",
+    <SalesScreen
+      store={f.store}
+      page={f.salesPage}
+      now={f.NOW}
+      undoSale={f.reject("INTERNAL")}
+      logOut={f.reject("INTERNAL")}
+      {...change}
+    />,
+  );
+const inventory = (change: Partial<Parameters<typeof InventoryScreen>[0]> = {}) => panel("/app/garments",
   <InventoryScreen
     store={f.store}
     products={f.products}
     truncated={false}
     filter={{}}
-    adjustStock={fakeAdjust(change.products ?? f.products)}
+    stockActions={fakeStock(variantsOf(change.products ?? f.products))}
+    setProductStatus={f.reject("INTERNAL")}
+    deleteProduct={f.reject("INTERNAL")}
     logOut={f.reject("INTERNAL")}
     {...change}
-  />
+  />,
 );
 const capture = (state: CaptureState, preview: string | null = null, denied = false) => (
   <CaptureScreen upload={f.never} initialState={state} initialPreview={preview} initialCameraDenied={denied} />
@@ -66,28 +115,28 @@ const review = (
     {...change}
   />
 );
-const detail = (product: Product, change: Partial<Parameters<typeof DetailScreen>[0]> = {}) => (
+const detail = (product: Product, change: Partial<Parameters<typeof DetailScreen>[0]> = {}) => panel("/app/products/d1",
   <DetailScreen
     product={product}
     progress={f.allDone}
     store={f.store}
     saveProduct={f.reject("INTERNAL")}
     setProductStatus={f.reject("INTERNAL")}
-    adjustStock={fakeAdjust([product])}
+    stockActions={fakeStock(product.variants)}
     deleteProduct={f.never}
     logOut={f.reject("INTERNAL")}
     retry={f.never}
     advance={f.neverAdvance}
     {...change}
-  />
+  />,
 );
-const settings = (change: Partial<Parameters<typeof SettingsScreen>[0]> = {}) => (
+const settings = (change: Partial<Parameters<typeof SettingsScreen>[0]> = {}) => panel("/app/settings",
   <SettingsScreen
     store={f.store}
     updateStore={async (input) => ({ ok: true, data: { ...f.store, ...input } })}
     logOut={f.reject("INTERNAL")}
     {...change}
-  />
+  />,
 );
 const working = f.progress([f.job("cutout", "running"), f.job("suggest", "running"), f.job("on_model", "queued")], [], false);
 const photo = f.drawingUrl("tee-photo");
@@ -138,13 +187,41 @@ const SCREENS: Record<string, () => ReactNode> = {
       initialPending
     />
   ),
+  overview: () => overview(),
+  "overview-demo": () => overview({ isDemo: true }),
+  "overview-new-store": () => overview({ dashboard: f.newStore }),
+  "overview-draft-only": () =>
+    overview({
+      dashboard: { ...f.newStore, recentProducts: [f.draft], steps: { hasGarment: true, hasPublished: false } },
+    }),
+  "overview-share-step": () =>
+    overview({
+      store: { ...f.store, id: "gallery-not-shared" },
+      dashboard: {
+        ...f.newStore,
+        stock: { units: 10, garments: 1 },
+        recentProducts: [f.product("p1")],
+        steps: { hasGarment: true, hasPublished: true },
+      },
+    }),
+  "overview-sales-of-deleted": () => overview({ dashboard: { ...f.newStore, recentSales: [f.sales[2]] } }),
+  "overview-loading": () => panel("/app", <PanelLoading />),
+  "overview-error": () => panel("/app", <OverviewError error={f.appError("INTERNAL")} />),
+  sales: () => sales(),
+  "sales-demo": () => sales({ isDemo: true }),
+  "sales-truncated": () => sales({ page: { ...f.salesPage, truncated: true, period: "30d" } }),
+  "sales-empty": () =>
+    sales({ page: { period: "today", total: { units: 0, amount: 0 }, sales: [], truncated: false } }),
+  "sales-undo": () => sales({ initialUndo: f.sales[0], undoSale: f.never }),
+  "sales-undo-deleted": () => sales({ initialUndo: f.sales[2] }),
+  "sales-error": () => panel("/app/sales", <SalesError error={f.appError("INTERNAL")} />),
   inventory: () => inventory(),
-  "inventory-out-of-stock": () => inventory({ adjustStock: fakeAdjust(f.products, true) }),
+  "inventory-out-of-stock": () => inventory({ stockActions: fakeStock(variantsOf(f.products), true) }),
   "inventory-demo": () => inventory({ isDemo: true }),
-  "inventory-loading": () => <InventoryLoading />,
+  "inventory-loading": () => panel("/app/garments", <PanelLoading />),
   "inventory-empty": () => inventory({ products: [] }),
   "inventory-no-results": () => inventory({ products: [], filter: { q: "coat", category: "jacket" } }),
-  "inventory-error": () => <InventoryError store={f.store} error={f.appError("INTERNAL")} />,
+  "inventory-error": () => panel("/app/garments", <InventoryError error={f.appError("INTERNAL")} />),
   settings: () => settings(),
   "settings-errors": () =>
     settings({
@@ -226,7 +303,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   "detail-delete": () => detail(f.product("d1"), { initialDialog: "delete" }),
   "detail-saving": () => detail(f.product("d1"), { initialPending: true }),
   "detail-error": () => detail(f.product("d1"), { initialError: f.appError("INTERNAL") }),
-  "detail-not-found": () => <ProductNotFound />,
+  "detail-not-found": () => panel("/app/products/d1", <ProductNotFound />),
   catalog: () => <CatalogScreen catalog={f.catalog} />,
   "catalog-empty": () => <CatalogScreen catalog={{ store: f.store, products: [] }} />,
   "catalog-no-results": () => <CatalogScreen catalog={f.catalog} initialCategory="skirt" />,

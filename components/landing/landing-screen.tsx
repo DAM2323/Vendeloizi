@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/components/ui/i18n";
+import { Logo } from "@/components/ui/logo";
 import { Prefs } from "@/components/ui/prefs";
 import { TryDemo, type EnterDemo } from "./try-demo";
 
@@ -34,8 +35,8 @@ export function LandingScreen({ enterDemo, suggestions }: { enterDemo: EnterDemo
     <>
       <div className="on-blue">
         <div className={WIDTH}>
-          <header className="flex min-h-14 items-center justify-between py-1">
-            <span className="sign text-[1.4375rem] 2xl:text-3xl">Vendeloizi</span>
+          <header className="flex min-h-14 items-center justify-between py-1 lg:py-3">
+            <Logo tone="onDark" className="h-8 lg:h-12" />
             <div className="flex items-center">
               <Prefs />
               <Link href="/login" className="btn-text pl-2">

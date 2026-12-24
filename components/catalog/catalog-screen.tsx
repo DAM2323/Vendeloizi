@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CATEGORY_CODES, type Category } from "@/lib/shared/constants";
 import type { PublicCatalog } from "@/lib/shared/types";
 import { useT } from "@/components/ui/i18n";
+import { Logo } from "@/components/ui/logo";
 import { Prefs } from "@/components/ui/prefs";
 import { CatalogCard } from "./catalog-card";
 
@@ -80,7 +81,9 @@ export function CatalogScreen({
         )}
       </main>
       <footer className="mx-auto w-full max-w-6xl px-4 pb-6 text-soft">
-        <p className="border-t-2 border-ink pt-3">{t.catalog.footer}</p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t-2 border-ink pt-3">
+          {t.catalog.footer} <Logo className="h-8" />
+        </p>
       </footer>
     </div>
   );

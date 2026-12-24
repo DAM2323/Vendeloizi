@@ -21,7 +21,9 @@ Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses 
 - Optional name, category and color suggestions. They are off in the live app (see Honest status).
 - A shared demo that opens in one tap. Visitors can publish garments and sell units, but cannot change the store or remove what is already published.
 - Review screen with the real photo and the AI preview side by side, editable fields, sizes with piece counts, and Publish or Save draft.
-- Inventory with search, category filter, drafts, hidden and sold-out states, and one-tap "Sold one" with undo.
+- Store panel: sold today, last 7 days, stock and sizes running low, with a sales chart and the latest sales. A side menu on a computer, a bottom bar on a phone.
+- Garments with search, category and status filters, drafts, hidden and sold-out states. One-tap "Sold one" with undo on a phone, a full table on a computer.
+- Sales history for today, 7 or 30 days, with undo. It lists what the seller marks as sold. The app does not take payments and does not read WhatsApp.
 - Public catalogue at `/s/<your-store>` with a category filter, size availability and an "Order on WhatsApp" button that fills in the garment name, size and price.
 - Hide or delete a garment. Hidden garments and their photos are no longer served to buyers.
 - A privacy page that explains what is stored and sent to which service.
@@ -48,7 +50,7 @@ Vendeloizi is a new project. The first commit is from 24 December 2026, inside t
 ## Architecture in brief
 
 - **Frontend and server:** Next.js 16 (App Router) with React 19. Server components read data, server actions and route handlers write it, and the client uses `Result` objects instead of thrown errors for expected failures.
-- **Data:** Supabase for Postgres, Auth and Storage. Row Level Security keeps each seller to their own rows. Stock changes, status changes and AI quota go through SQL functions that lock the rows they change, which is meant to stop concurrent sales from overselling. The database tests cover this. Product photos live in a private bucket and are served only through the app.
+- **Data:** Supabase for Postgres, Auth and Storage. Row Level Security keeps each seller to their own rows. Stock changes, status changes and AI quota go through SQL functions that lock the rows they change, which is meant to stop concurrent sales from overselling. A sale and its stock change are saved together, or not at all. The database tests cover this. Product photos live in a private bucket and are served only through the app.
 - **Shared rules:** the same Zod schemas validate forms on the phone and on the server. Prices, sizes, slugs and WhatsApp numbers are normalised in one place.
 - **AI pipeline:** each garment has up to three AI jobs (cutout, suggest, on_model). Jobs are rows in `ai_jobs`. The browser asks a route to advance a job, and the server moves it through queued, running, waiting, succeeded or failed. A reload resumes the same job. Daily limits per store and globally are enforced in the database before any paid call.
 - **Providers:** each step has a mock, a real provider and an "off" switch. Selection happens in `lib/ai/index.ts`. A real provider without its key falls back to the mock and logs a warning.
@@ -160,7 +162,7 @@ If a model photo is missing or invalid, the on-model step reports that it is not
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (`tests/unit` and `lib/**/__tests__`) |
 | `npm run test:db` | Database tests against the local Supabase stack |
-| `npm run test:e2e` | Playwright tests on a 360 x 740 mobile viewport, against the production build on port 3400 |
+| `npm run test:e2e` | Playwright tests on a 360 x 740 mobile viewport, with some desktop cases, against the production build on port 3400 |
 | `npm run db:start`, `db:stop`, `db:reset` | Local Supabase stack |
 | `npm run db:types` | Regenerates `lib/server/database.types.ts` |
 | `npm run db:seed` | Demo seller and garments |
@@ -194,12 +196,12 @@ The AI advance route allows up to 60 seconds per call. Vercel's plan limits appl
 ## Tests
 
 - Unit: `npm test`. Covers shared rules (phone numbers, prices, sizes, slugs, schemas), result and format helpers, and the AI adapters. The Clothsy and Gemini adapters are tested against fake responses, not the live services.
-- Database: `npm run test:db`. Needs the local Supabase stack. Covers row security, stock limits under concurrent sales, the catalogue, uploads and the AI pipeline.
+- Database: `npm run test:db`. Needs the local Supabase stack. Covers row security, stock limits under concurrent sales, sales and undo, the catalogue, uploads and the AI pipeline.
 - End to end: `npm run build` then `npm run test:e2e`. Covers the seller journey on a phone, the error states, the public catalogue and the AI failure path.
 
 ## Privacy and data
 
-- We store your account email, your store data (name, link, WhatsApp number, currency), your garments, prices and stock, and your garment photos.
+- We store your account email, your store data (name, link, WhatsApp number, currency), your garments, prices and stock, the sales you mark, and your garment photos.
 - Photos are re-encoded on upload. That drops camera metadata, including the location where the photo was taken.
 - The public store shows your store name, your published garments, their photos, prices and which sizes are available. It never shows how many pieces you have, and never shows drafts or hidden garments.
 - The order button opens a chat with your WhatsApp number, so buyers can see that number.
