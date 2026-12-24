@@ -10,6 +10,7 @@ import { isActive, useAiProgress, type AdvanceJob, type RetryJob } from "@/compo
 import { focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { FormError } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
+import { DeleteDialog } from "./delete-dialog";
 import { ProductFields } from "./product-fields";
 import { ProductImages } from "./product-images";
 import { useProductDraft } from "./use-product-draft";
@@ -21,20 +22,25 @@ export function ReviewScreen({
   progress: initialProgress,
   currency,
   saveProduct,
+  deleteProduct,
   retry,
   advance,
+  initialDialog = null,
   initialPending = null,
 }: {
   product: Product;
   progress: AiProgress;
   currency: Currency;
   saveProduct: SaveProduct;
+  deleteProduct: (productId: string) => Promise<Result<null>>;
   retry: RetryJob;
   advance?: AdvanceJob;
-  initialPending?: "save" | "publish" | null;
+  initialDialog?: "delete" | null;
+  initialPending?: "save" | "publish" | "delete" | null;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
+  const [dialog, setDialog] = useState(initialDialog);
   const [pending, setPending] = useState(initialPending);
   const ai = useAiProgress(initialProgress, { retry, advance });
   const { suggestion, jobs } = ai.progress;
@@ -68,6 +74,16 @@ export function ReviewScreen({
     router.replace(intent === "publish" ? `/app/products/${product.id}?published=1` : "/app");
   }
 
+  async function remove() {
+    if (pending) return;
+    setPending("delete");
+    draft.setError(null);
+    const result = await run(() => deleteProduct(product.id));
+    if (result.ok || result.error.code === "NOT_FOUND") return router.replace("/app");
+    setDialog(null);
+    fail(result.error);
+  }
+
   return (
     <form
       ref={form}
@@ -92,6 +108,16 @@ export function ReviewScreen({
             {note}
           </p>
           <ProductFields draft={draft} currency={currency} />
+          {product.status === "draft" ? (
+            <button
+              type="button"
+              className="btn-text mt-2 self-start text-danger"
+              aria-disabled={pending !== null}
+              onClick={() => pending === null && setDialog("delete")}
+            >
+              Delete draft
+            </button>
+          ) : null}
         </div>
       </main>
       <div className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -105,6 +131,16 @@ export function ReviewScreen({
           </button>
         </div>
       </div>
+      {dialog === "delete" ? (
+        <DeleteDialog
+          title="Delete this draft?"
+          pending={pending === "delete"}
+          onClose={() => setDialog(null)}
+          onDelete={remove}
+        >
+          Its photos and everything you filled in will be gone for good.
+        </DeleteDialog>
+      ) : null}
     </form>
   );
 }

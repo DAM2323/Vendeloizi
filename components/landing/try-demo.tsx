@@ -1,0 +1,37 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Result } from "@/lib/shared/result";
+import { run } from "@/components/ui/client";
+import { FormError } from "@/components/ui/field";
+
+export type EnterDemo = () => Promise<Result<null>>;
+
+/** Goes in a wrapping flex row: the error takes the line below. A button and not a link: a prefetch or a shared URL must never log anyone in. */
+export function TryDemo({ enterDemo }: { enterDemo: EnterDemo }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function open() {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    const result = await run(enterDemo);
+    if (result.ok) return router.push("/app");
+    setPending(false);
+    setError(result.error.message);
+  }
+
+  return (
+    <>
+      <button type="button" className="btn-text min-h-[3.75rem] px-2 whitespace-nowrap" aria-disabled={pending} onClick={open}>
+        {pending ? "Opening the demo..." : "Try the demo"}
+      </button>
+      <div className={`basis-full ${error ? "mt-2" : ""}`}>
+        <FormError message={error} />
+      </div>
+    </>
+  );
+}

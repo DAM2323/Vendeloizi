@@ -68,7 +68,20 @@ export async function purgeAccount(email: string): Promise<void> {
   if (error) throw error;
 }
 
-type SellerOptions = { store?: boolean };
+/** Removes the owner of a store, for example one left behind by an interrupted run. */
+export async function purgeStoreOwner(slug: string): Promise<void> {
+  const db = admin();
+  const { data: store, error } = await db.from("stores").select("id, owner_id").eq("slug", slug).maybeSingle();
+  if (error) throw error;
+  if (!store) return;
+  await removeStoragePrefix(db, store.id);
+  const { error: deleteError } = await db.auth.admin.deleteUser(store.owner_id);
+  if (deleteError) throw deleteError;
+}
+
+export const demoSlug = () => env("DEMO_STORE_SLUG");
+
+type SellerOptions = { store?: boolean; slug?: string };
 
 export const test = base.extend<{ accounts: string[]; makeSeller: (options?: SellerOptions) => Promise<Seller> }>({
   accounts: async ({}, provide) => {
@@ -77,7 +90,7 @@ export const test = base.extend<{ accounts: string[]; makeSeller: (options?: Sel
     for (const email of emails) await purgeAccount(email).catch((error) => console.error("cleanup failed", error));
   },
   makeSeller: async ({ accounts }, provide) => {
-    await provide(async ({ store = true } = {}) => {
+    await provide(async ({ store = true, slug } = {}) => {
       const db = admin();
       const id = shortId();
       const email = `e2e-${id}@example.com`;
@@ -88,7 +101,7 @@ export const test = base.extend<{ accounts: string[]; makeSeller: (options?: Sel
       const seller: Seller = { email, password, userId: data.user.id };
       if (store) {
         seller.storeName = `E2E Shop ${id}`;
-        seller.slug = `e2e-shop-${id}`;
+        seller.slug = slug ?? `e2e-shop-${id}`;
         const { data: row, error: storeError } = await db
           .from("stores")
           .insert({ owner_id: data.user.id, name: seller.storeName, slug: seller.slug, whatsapp: "51987654321", currency: "PEN" })

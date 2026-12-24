@@ -8,15 +8,18 @@ import type { Store } from "@/lib/shared/types";
 import { check, focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Field, FormError } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
+import { DemoNotice } from "./demo-notice";
 
 export function SettingsScreen({
   store,
+  isDemo = false,
   updateStore,
   logOut,
   initialError,
   initialPending,
 }: {
   store: Store;
+  isDemo?: boolean;
   updateStore: (input: UpdateStoreInput) => Promise<Result<Store>>;
   logOut: () => Promise<Result<null>>;
   initialError?: AppError;
@@ -70,50 +73,59 @@ export function SettingsScreen({
     <div className="mx-auto max-w-md">
       <PageHeader title="Store settings" backHref="/app" />
       <main className="flex flex-col gap-8 px-4 pt-3 pb-10">
-        <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-          <Field id="name" label="Store name" error={error?.fields?.name}>
-            {(control) => (
-              <input
-                {...control}
-                className="input"
-                autoComplete="organization"
-                maxLength={60}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setSaved(false);
-                }}
-              />
-            )}
-          </Field>
-          <Field
-            id="whatsapp"
-            label="WhatsApp number"
-            hint="New orders go to this number."
-            error={error?.fields?.whatsapp}
-          >
-            {(control) => (
-              <input
-                {...control}
-                className="input"
-                type="tel"
-                autoComplete="tel"
-                value={whatsapp}
-                onChange={(event) => {
-                  setWhatsapp(event.target.value);
-                  setSaved(false);
-                }}
-              />
-            )}
-          </Field>
-          <FormError message={error && !error.fields ? error.message : null} />
-          <button type="submit" className="btn w-full" aria-disabled={pending}>
-            {pending ? "Saving..." : "Save changes"}
-          </button>
-          <p role="status" className="font-bold empty:hidden">
-            {saved ? "Changes saved." : ""}
-          </p>
-        </form>
+        {isDemo ? (
+          <>
+            <DemoNotice logOut={logOut}>
+              Its name and WhatsApp number stay as they are. Open your own store to set yours.
+            </DemoNotice>
+            <FormError message={error?.message} />
+          </>
+        ) : (
+          <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+            <Field id="name" label="Store name" error={error?.fields?.name}>
+              {(control) => (
+                <input
+                  {...control}
+                  className="input"
+                  autoComplete="organization"
+                  maxLength={60}
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setSaved(false);
+                  }}
+                />
+              )}
+            </Field>
+            <Field
+              id="whatsapp"
+              label="WhatsApp number"
+              hint="New orders go to this number."
+              error={error?.fields?.whatsapp}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  className="input"
+                  type="tel"
+                  autoComplete="tel"
+                  value={whatsapp}
+                  onChange={(event) => {
+                    setWhatsapp(event.target.value);
+                    setSaved(false);
+                  }}
+                />
+              )}
+            </Field>
+            <FormError message={error && !error.fields ? error.message : null} />
+            <button type="submit" className="btn w-full" aria-disabled={pending}>
+              {pending ? "Saving..." : "Save changes"}
+            </button>
+            <p role="status" className="font-bold empty:hidden">
+              {saved ? "Changes saved." : ""}
+            </p>
+          </form>
+        )}
 
         <div className="border-t-2 border-ink pt-5">
           <label htmlFor="store-link" className="label">

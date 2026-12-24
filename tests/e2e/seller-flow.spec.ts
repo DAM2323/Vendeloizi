@@ -241,6 +241,58 @@ test("delete asks first, then removes the garment", async ({ page, makeSeller })
   expect(await productRows(seller.storeId!, name)).toHaveLength(0);
 });
 
+test("delete draft asks first, then removes the draft", async ({ page, makeSeller }) => {
+  const seller = await makeSeller();
+  const name = `Borrador ${shortId()}`;
+  const product = await seedProduct(seller, { name, status: "draft", sizes: { M: 1 }, photo: true });
+  await logIn(page, seller);
+  await page.goto(`/app/products/${product.id}`);
+  await page.waitForURL(/\/review$/);
+  const ask = page.getByRole("button", { name: "Delete draft", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Delete this draft?" });
+  await ask.click();
+  await expect(dialog).toBeVisible();
+  await page.getByRole("button", { name: "Keep it", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await productRows(seller.storeId!, name)).toHaveLength(1);
+
+  await ask.click();
+  await page.getByRole("button", { name: "Delete", exact: true }).dblclick();
+  await page.waitForURL(/\/app$/);
+  await expect(page.getByText("Your rack is empty")).toBeVisible();
+  expect(await productRows(seller.storeId!, name)).toHaveLength(0);
+});
+
+test("delete draft explains a lost connection", async ({ page, makeSeller }) => {
+  const seller = await makeSeller();
+  const name = `Borrador ${shortId()}`;
+  const product = await seedProduct(seller, { name, status: "draft", sizes: { M: 1 } });
+  await logIn(page, seller);
+  await page.goto(`/app/products/${product.id}/review`);
+  const ask = page.getByRole("button", { name: "Delete draft", exact: true });
+  const confirm = page.getByRole("button", { name: "Delete", exact: true });
+
+  await page.route("**/review", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await ask.click();
+  await confirm.click();
+  await expect(page.getByText("No connection. Check your signal and try again.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await productRows(seller.storeId!, name)).toHaveLength(1);
+});
+
+test("an action after the session ends goes to the login", async ({ page, makeSeller }) => {
+  const seller = await makeSeller();
+  const name = `Borrador ${shortId()}`;
+  const product = await seedProduct(seller, { name, status: "draft", sizes: { M: 1 } });
+  await logIn(page, seller);
+  await page.goto(`/app/products/${product.id}/review`);
+  await page.getByRole("button", { name: "Delete draft", exact: true }).click();
+  await page.context().clearCookies();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.waitForURL(/\/login$/);
+  expect(await productRows(seller.storeId!, name)).toHaveLength(1);
+});
+
 test("another seller cannot open or read a garment", async ({ page, makeSeller }) => {
   const owner = await makeSeller();
   const other = await makeSeller();

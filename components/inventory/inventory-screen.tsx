@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_CODES, LIST_LIMIT, PRODUCT_STATUSES } from "@/lib/
 import type { AppError, Result } from "@/lib/shared/result";
 import type { InventoryFilter } from "@/lib/shared/schemas";
 import type { Product, Store } from "@/lib/shared/types";
+import { DemoNotice } from "@/components/store/demo-notice";
 import { CameraIcon, SettingsIcon } from "@/components/ui/icons";
 import { run } from "@/components/ui/client";
 import { ProductTile } from "./product-tile";
@@ -166,6 +167,7 @@ function StoreTools({ store, logOut }: { store: Store; logOut: () => Promise<Res
 
 export function InventoryScreen({
   store,
+  isDemo = false,
   products,
   truncated,
   filter,
@@ -173,6 +175,7 @@ export function InventoryScreen({
   logOut,
 }: {
   store: Store;
+  isDemo?: boolean;
   products: Product[];
   truncated: boolean;
   filter: InventoryFilter;
@@ -199,6 +202,11 @@ export function InventoryScreen({
         aria-busy={searching}
         className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-8 ${searching ? "opacity-60" : ""}`}
       >
+        {isDemo ? (
+          <div className="mb-5 max-w-xl">
+            <DemoNotice logOut={logOut}>Other visitors see what you publish.</DemoNotice>
+          </div>
+        ) : null}
         {products.length === 0 && !filtered ? (
           <div className="mx-auto flex max-w-md flex-col gap-4 pt-10 text-lg">
             <h2>

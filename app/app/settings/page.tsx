@@ -7,5 +7,6 @@ import { requireStore } from "../require-store";
 export const metadata: Metadata = { title: "Store settings" };
 
 export default async function Page() {
-  return <SettingsScreen store={await requireStore()} updateStore={updateStore} logOut={logOut} />;
+  const { store, isDemo } = await requireStore();
+  return <SettingsScreen store={store} isDemo={isDemo} updateStore={updateStore} logOut={logOut} />;
 }

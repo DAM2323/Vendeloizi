@@ -84,12 +84,14 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
 export function ProductImages({
   progress,
   draft,
+  readOnly = false,
   retryJob,
   retrying,
   retryError,
 }: {
   progress: AiProgress;
   draft: ProductDraft;
+  readOnly?: boolean;
   retryJob: (job: AiJobView) => void;
   retrying: string | null;
   retryError: string | null;
@@ -118,7 +120,7 @@ export function ProductImages({
       {onModel ? (
         <p className="mt-2 text-base text-soft">Fit and color may differ from the real garment.</p>
       ) : null}
-      {onModel || cutout ? (
+      {!readOnly && (onModel || cutout) ? (
         <div className="mt-3 border-b-2 border-ink">
           {onModel ? (
             <Toggle

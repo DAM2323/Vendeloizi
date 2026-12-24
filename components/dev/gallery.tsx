@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import LandingPage from "@/app/page";
 import type { AiProgress, Product } from "@/lib/shared/types";
 import { ProcessingScreen } from "@/components/ai/processing-screen";
 import { AuthScreen } from "@/components/auth/auth-screen";
@@ -10,6 +9,7 @@ import { CaptureScreen, type CaptureState } from "@/components/capture/capture-s
 import { CatalogScreen } from "@/components/catalog/catalog-screen";
 import { StoreNotFound } from "@/components/catalog/store-not-found";
 import { InventoryError, InventoryLoading, InventoryScreen } from "@/components/inventory/inventory-screen";
+import { LandingScreen } from "@/components/landing/landing-screen";
 import type { AdjustStock } from "@/components/inventory/use-stock";
 import { DetailScreen } from "@/components/product/detail-screen";
 import { ProductNotFound } from "@/components/product/product-not-found";
@@ -58,6 +58,7 @@ const review = (
     progress={progress}
     currency="PEN"
     saveProduct={f.reject("PRODUCT_INCOMPLETE", { price: "Enter a price.", variants: "Add at least one size." })}
+    deleteProduct={f.reject("INTERNAL")}
     retry={f.never}
     advance={f.neverAdvance}
     {...change}
@@ -72,6 +73,7 @@ const detail = (product: Product, change: Partial<Parameters<typeof DetailScreen
     setProductStatus={f.reject("INTERNAL")}
     adjustStock={fakeAdjust([product])}
     deleteProduct={f.never}
+    logOut={f.reject("INTERNAL")}
     retry={f.never}
     advance={f.neverAdvance}
     {...change}
@@ -89,7 +91,8 @@ const working = f.progress([f.job("cutout", "running"), f.job("suggest", "runnin
 const photo = f.drawingUrl("tee-photo");
 
 const SCREENS: Record<string, () => ReactNode> = {
-  landing: () => <LandingPage />,
+  landing: () => <LandingScreen enterDemo={f.reject("DEMO_UNAVAILABLE")} />,
+  "landing-no-demo": () => <LandingScreen enterDemo={null} />,
   signup: () => <AuthScreen mode="signup" submit={f.reject("EMAIL_TAKEN")} />,
   "signup-field-errors": () => (
     <AuthScreen
@@ -134,6 +137,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   ),
   inventory: () => inventory(),
   "inventory-out-of-stock": () => inventory({ adjustStock: fakeAdjust(f.products, true) }),
+  "inventory-demo": () => inventory({ isDemo: true }),
   "inventory-loading": () => <InventoryLoading />,
   "inventory-empty": () => inventory({ products: [] }),
   "inventory-no-results": () => inventory({ products: [], filter: { q: "coat", category: "jacket" } }),
@@ -147,6 +151,7 @@ const SCREENS: Record<string, () => ReactNode> = {
       }),
     }),
   "settings-saving": () => settings({ initialPending: true }),
+  "settings-demo": () => settings({ isDemo: true }),
   capture: () => capture({ step: "idle" }),
   "capture-denied": () => capture({ step: "idle" }, null, true),
   "capture-too-heavy": () => capture({ step: "idle", problem: "That photo is too heavy. Try another one." }),
@@ -202,12 +207,17 @@ const SCREENS: Record<string, () => ReactNode> = {
         f.job("on_model", "failed", "AI_NOT_CONFIGURED"),
       ]),
     ),
+  "review-delete": () => review(f.allDone, { initialDialog: "delete" }),
+  "review-deleting": () => review(f.allDone, { initialDialog: "delete", initialPending: "delete" }),
   "review-saving": () =>
     review(f.allDone, { product: f.product("p7", { status: "draft" }), initialPending: "publish" }),
   detail: () => detail(f.product("d1", { showOnModel: true, sizes: { S: 3, M: 4, L: 1, XL: 0 } })),
   "detail-published": () => detail(f.product("d1"), { justPublished: true }),
   "detail-sold-out": () => detail(f.product("d1", { sizes: { S: 0, M: 0 } })),
   "detail-hidden": () => detail(f.product("d1", { status: "hidden" })),
+  "detail-demo": () => detail(f.product("d1", { showOnModel: true }), { isDemo: true }),
+  "detail-demo-locked": () =>
+    detail(f.product("d1"), { isDemo: true, initialError: f.appError("DEMO_LOCKED") }),
   "detail-delete": () => detail(f.product("d1"), { initialDialog: "delete" }),
   "detail-saving": () => detail(f.product("d1"), { initialPending: true }),
   "detail-error": () => detail(f.product("d1"), { initialError: f.appError("INTERNAL") }),

@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
+import { CATEGORIES, MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
 import type { AppError, Result } from "@/lib/shared/result";
 import type { SetStatusInput } from "@/lib/shared/schemas";
 import type { AiProgress, Product, Store, Variant } from "@/lib/shared/types";
 import { useAiProgress, type AdvanceJob, type RetryJob } from "@/components/ai/use-ai-progress";
 import { StockToast } from "@/components/inventory/stock-toast";
 import { useStock, type AdjustStock } from "@/components/inventory/use-stock";
+import { DemoNotice } from "@/components/store/demo-notice";
 import { focusFirstError, needsLogin, run } from "@/components/ui/client";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Price } from "@/components/ui/price";
+import { DeleteDialog } from "./delete-dialog";
 import { ProductFields } from "./product-fields";
 import { ProductImages } from "./product-images";
 import type { SaveProduct } from "./review-screen";
@@ -68,11 +70,13 @@ export function DetailScreen({
   product,
   progress: initialProgress,
   store,
+  isDemo = false,
   justPublished = false,
   saveProduct,
   setProductStatus,
   adjustStock,
   deleteProduct,
+  logOut,
   retry,
   advance,
   initialDialog = null,
@@ -82,11 +86,14 @@ export function DetailScreen({
   product: Product;
   progress: AiProgress;
   store: Store;
+  /** The server refuses edits to published garments in the shared demo, so they are not offered. */
+  isDemo?: boolean;
   justPublished?: boolean;
   saveProduct: SaveProduct;
   setProductStatus: (input: SetStatusInput) => Promise<Result<{ status: ProductStatus }>>;
   adjustStock: AdjustStock;
   deleteProduct: (productId: string) => Promise<Result<null>>;
+  logOut: () => Promise<Result<null>>;
   retry: RetryJob;
   advance?: AdvanceJob;
   initialDialog?: "delete" | null;
@@ -242,6 +249,7 @@ export function DetailScreen({
               <ProductImages
                 progress={ai.progress}
                 draft={draft}
+                readOnly={isDemo}
                 retryJob={ai.retryJob}
                 retrying={ai.retrying}
                 retryError={ai.retryError}
@@ -250,22 +258,43 @@ export function DetailScreen({
           </div>
 
           <div className="flex flex-col gap-9">
-            <form ref={form} id="details-form" noValidate onSubmit={save} className="flex flex-col gap-4">
-              <h2 className="sign text-2xl">Details</h2>
-              <ProductFields
-                draft={draft}
-                currency={store.currency}
-                savedStock={new Map(product.variants.map((variant) => [variant.size, quantityOf(variant)]))}
-              />
-            </form>
-            <section aria-label="More actions" className="flex flex-col gap-2 border-t-2 border-ink pt-4">
-              <button type="button" className="btn btn-line w-full" aria-disabled={pending !== null} onClick={toggleStatus}>
-                {pending === "status" ? "Saving..." : hidden ? "Show in my store" : "Hide from my store"}
-              </button>
-              <button type="button" className="btn-text text-danger" onClick={() => setDialog("delete")}>
-                Delete garment
-              </button>
-            </section>
+            {isDemo ? (
+              <>
+                <section aria-labelledby="details-title">
+                  <h2 id="details-title" className="sign pb-2 text-2xl">
+                    Details
+                  </h2>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+                    <dt className="font-bold">Category</dt>
+                    <dd>{product.category ? CATEGORIES[product.category] : "None"}</dd>
+                    <dt className="font-bold">Color</dt>
+                    <dd className="[overflow-wrap:anywhere]">{product.color ?? "None"}</dd>
+                  </dl>
+                </section>
+                <DemoNotice logOut={logOut}>
+                  You can sell and add stock here. To edit, hide or delete garments, open your own store.
+                </DemoNotice>
+              </>
+            ) : (
+              <>
+                <form ref={form} id="details-form" noValidate onSubmit={save} className="flex flex-col gap-4">
+                  <h2 className="sign text-2xl">Details</h2>
+                  <ProductFields
+                    draft={draft}
+                    currency={store.currency}
+                    savedStock={new Map(product.variants.map((variant) => [variant.size, quantityOf(variant)]))}
+                  />
+                </form>
+                <section aria-label="More actions" className="flex flex-col gap-2 border-t-2 border-ink pt-4">
+                  <button type="button" className="btn btn-line w-full" aria-disabled={pending !== null} onClick={toggleStatus}>
+                    {pending === "status" ? "Saving..." : hidden ? "Show in my store" : "Hide from my store"}
+                  </button>
+                  <button type="button" className="btn-text text-danger" onClick={() => setDialog("delete")}>
+                    Delete garment
+                  </button>
+                </section>
+              </>
+            )}
           </div>
         </div>
       </main>
@@ -287,20 +316,15 @@ export function DetailScreen({
       </div>
 
       {dialog === "delete" ? (
-        <Dialog title="Delete this garment?" onClose={() => setDialog(null)}>
-          <p>
-            <strong className="[overflow-wrap:anywhere]">{name}</strong>, its photos and its stock will be gone for good. To
-            keep it out of your store only, hide it.
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <button type="button" className="btn btn-line" onClick={() => setDialog(null)}>
-              Keep it
-            </button>
-            <button type="button" className="btn btn-danger" aria-disabled={pending !== null} onClick={remove}>
-              {pending === "delete" ? "Deleting..." : "Delete"}
-            </button>
-          </div>
-        </Dialog>
+        <DeleteDialog
+          title="Delete this garment?"
+          pending={pending === "delete"}
+          onClose={() => setDialog(null)}
+          onDelete={remove}
+        >
+          <strong className="[overflow-wrap:anywhere]">{name}</strong>, its photos and its stock will be gone for good. To
+          keep it out of your store only, hide it.
+        </DeleteDialog>
       ) : dialog ? (
         <RestockDialog
           size={dialog.size}

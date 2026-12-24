@@ -27,6 +27,9 @@ if (!existsSync(`${ROOT}.next/BUILD_ID`)) {
   throw new Error("No production build found. Run `npm run build` before `npm run test:e2e`.");
 }
 
+// The shared demo of the suite. tests/e2e/demo.spec.ts creates and deletes this store, and no other file may use it.
+process.env.DEMO_STORE_SLUG = "e2e-demo-shop";
+
 // Every provider is the mock, and no real key is passed on. Latency is shortened so the suite fits in about two minutes.
 const aiEnv = {
   AI_ON_MODEL_PROVIDER: "mock",
@@ -37,6 +40,7 @@ const aiEnv = {
   CUTOUT_API_KEY: "",
   MOCK_AI_LATENCY_MS: "800",
   MOCK_AI_FAIL: "",
+  DEMO_STORE_SLUG: process.env.DEMO_STORE_SLUG,
   // Shared local database: keep the global counters out of the way of repeated runs.
   AI_GLOBAL_DAILY_LIMIT_CUTOUT: "100000",
   AI_GLOBAL_DAILY_LIMIT_SUGGEST: "100000",
