@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { Result } from "@/lib/shared/result";
 import type { AdjustStockInput } from "@/lib/shared/schemas";
 import { run } from "@/components/ui/client";
@@ -18,7 +18,8 @@ const total = (entry: Entry) => entry.base + entry.queue.reduce((sum, change) =>
 /**
  * Optimistic stock. Taps show at once and are sent one by one for each size, so fast taps are never lost
  * and the server quantity always wins. `source` is the server data the quantities came from: when a new
- * version arrives, the local numbers are dropped.
+ * version arrives, the local numbers are dropped. Not while a change or the refresh after it is under way:
+ * that version may have been read before the change.
  */
 export function useStock({
   source,
@@ -32,12 +33,15 @@ export function useStock({
   onLoggedOut: () => void;
 }) {
   const [shown, setShown] = useState<{ source: unknown; values: Record<string, number> }>({ source, values: {} });
+  const [busy, setBusy] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const held = busy || refreshing;
   const [last, setLast] = useState<LastSale | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const entries = useRef(new Map<string, Entry>());
-  const latest = useRef({ source, adjust, onIdle, onLoggedOut });
+  const latest = useRef({ source, held, adjust, onIdle, onLoggedOut });
   useEffect(() => {
-    latest.current = { source, adjust, onIdle, onLoggedOut };
+    latest.current = { source, held, adjust, onIdle, onLoggedOut };
   });
 
   useEffect(() => {
@@ -50,10 +54,10 @@ export function useStock({
   }, [last, problem]);
 
   const paint = useCallback((variantId: string, value: number) => {
-    const current = latest.current.source;
+    const { source: current, held: keep } = latest.current;
     setShown((state) => ({
       source: current,
-      values: { ...(state.source === current ? state.values : {}), [variantId]: value },
+      values: { ...(keep || state.source === current ? state.values : {}), [variantId]: value },
     }));
   }, []);
 
@@ -85,7 +89,9 @@ export function useStock({
         paint(target.variantId, total(entry));
       }
       entries.current.delete(target.variantId);
-      if (entries.current.size === 0) latest.current.onIdle();
+      if (entries.current.size > 0) return;
+      setBusy(false);
+      startRefresh(() => latest.current.onIdle());
     },
     [paint],
   );
@@ -99,6 +105,7 @@ export function useStock({
       // Undoing a tap that was not sent yet simply removes it.
       if (next.undo && entry.queue.length > 1 && tail?.delta === -1) entry.queue.pop();
       else entry.queue.push(next);
+      setBusy(true);
       paint(target.variantId, total(entry));
       void pump(target, entry);
       return true;
@@ -107,7 +114,7 @@ export function useStock({
   );
 
   const quantityOf = (variantId: string, serverQuantity: number) =>
-    shown.source === source ? (shown.values[variantId] ?? serverQuantity) : serverQuantity;
+    held || shown.source === source ? (shown.values[variantId] ?? serverQuantity) : serverQuantity;
 
   return {
     last,
