@@ -23,7 +23,8 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isPrivate = pathname === "/app" || pathname.startsWith("/app/") || pathname === "/onboarding";
-  if (isPrivate && !data.user) {
+  // Server actions answer UNAUTHENTICATED themselves; a redirect here would look like a lost connection.
+  if (isPrivate && !data.user && !request.headers.has("next-action")) {
     const redirect = NextResponse.redirect(new URL("/login", request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
