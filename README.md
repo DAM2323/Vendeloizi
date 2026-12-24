@@ -2,7 +2,9 @@
 
 Vendeloizi is a phone app for small clothing sellers. Take a photo of a garment, and it is published in your store and in your stock list in about a minute. Buyers see the garment, pick a size and order on WhatsApp.
 
-It is built for a seller with a mid-range Android phone, a few spare minutes and little patience for forms. The photo does most of the work: the app proposes a name, category and color, and an optional AI preview shows the garment on a model next to the real photo.
+It is built for a seller with a mid-range Android phone, a few spare minutes and little patience for forms. The photo does most of the work: the app cleans its background, and an optional AI preview shows the garment on a model next to the real photo.
+
+**Live app:** https://vendeloizi.vercel.app. Tap "Try the demo" to look around with no sign-up, or create a free account.
 
 Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses the Clothsy AI try-on API.
 
@@ -15,7 +17,9 @@ Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses 
 
 - Sign up, create a store with a public link, WhatsApp number and currency.
 - Capture a garment with the camera or the gallery. Photos are compressed on the phone before upload.
-- Background cleanup, name, category and color suggestions, and an AI preview on a model. Each step runs in the background and can be skipped or retried.
+- Background cleanup and an AI preview on a model. The steps run while the seller fills in the details, the preview can be skipped, and a failed step can be retried.
+- Optional name, category and color suggestions. They are off in the live app (see Honest status).
+- A shared demo that opens in one tap. Visitors can publish garments and sell units, but cannot change the store or remove what is already published.
 - Review screen with the real photo and the AI preview side by side, editable fields, sizes with piece counts, and Publish or Save draft.
 - Inventory with search, category filter, drafts, hidden and sold-out states, and one-tap "Sold one" with undo.
 - Public catalogue at `/s/<your-store>` with a category filter, size availability and an "Order on WhatsApp" button that fills in the garment name, size and price.
@@ -25,14 +29,21 @@ Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses 
 
 ## Honest status
 
-What runs by default, and what does not yet:
+What runs in the live app: real Clothsy AI previews and real background cleanup. Name suggestions are off there, so the seller types the name, category and color.
+
+What runs by default in a fresh copy of this repository, and what is not verified yet:
 
 - **Default mode is mock.** With the default `.env.example` values, every AI step is a labelled mock. Mock results carry the text "Mock preview, not real AI" in the interface and inside the image. No provider is called and nothing is paid.
 - **Background cleanup (`u2netp`) is real and runs on the server.** It needs no key. Turn it on with `AI_CUTOUT_PROVIDER=u2netp`.
 - **Clothsy AI works against the live service.** On 24 December 2026 one garment image went through the deployed app: the preview came back in under 30 seconds and kept the color, stripes and buttons. That garment image was AI-generated for the test. More garment types and real photos are still to be checked. The unit tests use fake responses.
 - **Gemini suggestions are implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. Turn it on with `AI_VISION_PROVIDER=gemini`.
 - **The two model photos are in the repository.** They are AI-generated adults, not real people. If one is missing or invalid, the on-model step reports that it is not available and the seller publishes with the real photo.
-- **Hosting and payments are not part of this repository.** Deployment steps are written below. Nothing is deployed by this repository itself.
+- **Tested on a simulated phone.** The checks run in Chromium at 360 x 740. Real phones and Safari are still to be checked.
+- **No payments.** Buyers order on WhatsApp and pay the seller directly. The app does not handle money.
+
+## Built during the hackathon
+
+Vendeloizi is a new project. The first commit is from 24 December 2026, inside the submission period, and everything in this repository was built after that date except the open-source packages, fonts and model weights listed under Licences.
 
 ## Architecture in brief
 
@@ -60,7 +71,7 @@ Garments are only sent to Clothsy when the seller leaves "No model preview" unse
 You need Node.js 22 or newer, npm, and Docker (for the local Supabase stack).
 
 ```bash
-git clone <your-repository-url> vendeloizi
+git clone https://github.com/DAM2323/Vendeloizi.git vendeloizi
 cd vendeloizi
 npm ci
 cp .env.example .env.local
@@ -104,6 +115,8 @@ All variables are server-side. None of them starts with `NEXT_PUBLIC_`, so the b
 | `VISION_API_KEY` | Gemini API key | empty |
 | `AI_STORE_DAILY_LIMIT_CUTOUT`, `_SUGGEST`, `_ON_MODEL` | Per-store daily AI limits | `30`, `30`, `10` |
 | `AI_GLOBAL_DAILY_LIMIT_CUTOUT`, `_SUGGEST`, `_ON_MODEL` | Global daily AI limits | `200`, `200`, `15` |
+| `DEMO_STORE_SLUG` | Store opened by "Try the demo". `off` hides the button. | `urban-rack-shop` |
+| `AI_DEMO_DAILY_LIMIT_ON_MODEL` | On-model previews per day for demo visitors | `3` |
 | `MOCK_AI_LATENCY_MS` | Delay of each mock step | `1500` |
 | `MOCK_AI_FAIL` | Comma-separated steps the mock fails on purpose (`cutout,suggest,on_model`) | empty |
 | `SEED_DEMO_EMAIL`, `SEED_DEMO_PASSWORD`, `SEED_DEMO_WHATSAPP` | Demo seed only | empty |
@@ -156,7 +169,7 @@ The end-to-end suite starts two production servers: one on port 3400 with mock A
 
 ## Deploying
 
-These steps are instructions. Nothing in this repository deploys by itself.
+The live app runs on Vercel with a hosted Supabase project. Use these steps to run your own.
 
 **Supabase (hosted)**
 
