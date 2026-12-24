@@ -28,7 +28,7 @@ What runs by default, and what does not yet:
 
 - **Default mode is mock.** With the default `.env.example` values, every AI step is a labelled mock. Mock results carry the text "Mock preview, not real AI" in the interface and inside the image. No provider is called and nothing is paid.
 - **Background cleanup (`u2netp`) is real and runs on the server.** It needs no key. Turn it on with `AI_CUTOUT_PROVIDER=u2netp`.
-- **Clothsy AI is implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. It has not been run end to end against the real Clothsy API from this repository. Its first real run is a manual step described below.
+- **Clothsy AI works against the live service.** On 24 December 2026 one garment image went through the deployed app: the preview came back in under 30 seconds and kept the color, stripes and buttons. That garment image was AI-generated for the test. More garment types and real photos are still to be checked. The unit tests use fake responses.
 - **Gemini suggestions are implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. Turn it on with `AI_VISION_PROVIDER=gemini`.
 - **The two model photos are in the repository.** They are AI-generated adults, not real people. If one is missing or invalid, the on-model step reports that it is not available and the seller publishes with the real photo.
 - **Hosting and payments are not part of this repository.** Deployment steps are written below. Nothing is deployed by this repository itself.
