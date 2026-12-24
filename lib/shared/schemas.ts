@@ -39,6 +39,9 @@ export const createStoreSchema = z.object({
   currency: z.enum(CURRENCY_CODES).default(DEFAULT_CURRENCY),
 });
 
+// Slug and currency are not editable: shared links and prices depend on them.
+export const updateStoreSchema = createStoreSchema.pick({ name: true, whatsapp: true });
+
 export const sizeSchema = z
   .string()
   .trim()
@@ -111,6 +114,7 @@ export const productSuggestionSchema = z.strictObject({
 export type LoginInput = z.input<typeof loginSchema>;
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type CreateStoreInput = z.input<typeof createStoreSchema>;
+export type UpdateStoreInput = z.input<typeof updateStoreSchema>;
 export type SaveProductInput = z.input<typeof saveProductSchema>;
 export type AdjustStockInput = z.input<typeof adjustStockSchema>;
 export type SetStatusInput = z.input<typeof setStatusSchema>;

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { retryAiJob } from "@/lib/server/actions/ai";
 import { logIn, logOut, signUp } from "@/lib/server/actions/auth";
 import { adjustStock, deleteProduct, saveProduct, setProductStatus } from "@/lib/server/actions/products";
-import { createStore } from "@/lib/server/actions/store";
+import { createStore, updateStore } from "@/lib/server/actions/store";
 import { getAiProgress, getProduct, getSession, listProducts } from "@/lib/server/queries";
 import * as app from "./helpers/app";
 import { fakeProviders } from "./helpers/fakes";
@@ -192,6 +192,51 @@ describe("another seller straight against Supabase", () => {
       expect((await fetch(publicUrl)).ok).toBe(false);
     }
     expect((await app.admin.storage.from(app.BUCKET).download(storagePath)).error).toBeNull();
+  });
+});
+
+describe("store editing", () => {
+  const storeOf = async (seller: app.Seller) =>
+    (await app.admin.from("stores").select("*").eq("id", seller.store.id).single()).data!;
+
+  it("lets the owner fix the name and WhatsApp, and nothing else", async () => {
+    const input = { name: "Alice renamed", whatsapp: "+51 912 345 678", slug: "hijacked", currency: "USD" };
+    const updated = app.unwrap(await alice.run(() => updateStore(input)));
+    expect(updated).toEqual({ ...alice.store, name: "Alice renamed", whatsapp: "51912345678" });
+    expect(await storeOf(alice)).toMatchObject({ slug: alice.store.slug, currency: "PEN", owner_id: alice.userId });
+  });
+
+  it("reports an invalid number on its field", async () => {
+    const before = await storeOf(alice);
+    const result = await alice.run(() => updateStore({ name: "Alice", whatsapp: "123" }));
+    expect(result.ok ? null : result.error).toMatchObject({
+      code: "VALIDATION",
+      fields: { whatsapp: expect.any(String) },
+    });
+    expect(await storeOf(alice)).toEqual(before);
+  });
+
+  it("refuses direct changes to fixed columns or to another store", async () => {
+    const before = await storeOf(alice);
+    for (const patch of [{ slug: "new-link" }, { owner_id: bob.userId }, { currency: "USD" }]) {
+      const { error } = await alice.rest.from("stores").update(patch).eq("id", alice.store.id);
+      expect(error?.code).toBe("42501");
+    }
+    const foreign = await bob.rest.from("stores").update({ whatsapp: "51999999999" }).eq("id", alice.store.id).select();
+    expect(foreign.data).toEqual([]);
+    const bad = await alice.rest.from("stores").update({ whatsapp: "abc" }).eq("id", alice.store.id);
+    expect(bad.error?.code).toBe("23514");
+    const anon = await app.restClient().from("stores").update({ name: "Anon" }).eq("id", alice.store.id);
+    expect(anon.error?.code).toBe("42501");
+    expect(await storeOf(alice)).toEqual(before);
+  });
+
+  it("changes only the caller's own store", async () => {
+    const before = await storeOf(alice);
+    app.unwrap(await bob.run(() => updateStore({ name: "Bob renamed", whatsapp: "987654321" })));
+    expect(await storeOf(alice)).toEqual(before);
+    const signedOut = await withJar(new Map(), () => updateStore({ name: "Nobody", whatsapp: "987654321" }));
+    expect(app.codeOf(signedOut)).toBe("UNAUTHENTICATED");
   });
 });
 

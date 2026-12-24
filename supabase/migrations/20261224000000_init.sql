@@ -96,6 +96,8 @@ create trigger products_touch before update on public.products
 -- ---------- Grants and RLS ----------
 revoke all on all tables in schema public from anon, authenticated;
 grant select, insert on public.stores to authenticated;
+-- Slug and currency stay fixed so shared links and prices do not break.
+grant update (name, whatsapp) on public.stores to authenticated;
 grant select, delete on public.products to authenticated;
 grant update (name, category, color, price, status, show_cutout, show_on_model)
   on public.products to authenticated;
@@ -115,6 +117,8 @@ create policy stores_select on public.stores for select to authenticated
   using (owner_id = (select auth.uid()));
 create policy stores_insert on public.stores for insert to authenticated
   with check (owner_id = (select auth.uid()));
+create policy stores_update on public.stores for update to authenticated
+  using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 -- Subqueries go through the parent table RLS, so "exists" means "is mine".
 create policy products_own on public.products for all to authenticated
   using (exists (select 1 from public.stores s where s.id = store_id))

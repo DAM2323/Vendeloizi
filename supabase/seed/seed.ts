@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 import type { Database } from "../../lib/server/database.types";
+import { normalizeWhatsapp } from "../../lib/shared/whatsapp";
 import { GARMENTS, toSvg } from "./garments";
 
 const SLUG = "demo-store";
@@ -12,6 +13,13 @@ function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Set ${name} in .env.local (see .env.example).`);
   return value;
+}
+
+// No default: any made-up number could belong to a real person.
+function demoWhatsapp(): string {
+  const digits = normalizeWhatsapp(required("SEED_DEMO_WHATSAPP"));
+  if (!digits) throw new Error("SEED_DEMO_WHATSAPP is not a valid WhatsApp number (see .env.example).");
+  return digits;
 }
 
 function check<T>({ data, error }: { data: T; error: { message: string } | null }): T {
@@ -25,6 +33,7 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname) && !process.env.
 }
 const email = required("SEED_DEMO_EMAIL").toLowerCase();
 const password = required("SEED_DEMO_PASSWORD");
+const whatsapp = demoWhatsapp();
 
 const db = createClient<Database>(url, required("SUPABASE_SECRET_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -54,8 +63,10 @@ if (!taken) {
   check(
     await db
       .from("stores")
-      .insert({ owner_id: ownerId, name: "Demo Store", slug: SLUG, whatsapp: "51900000000", currency: "PEN" }),
+      .insert({ owner_id: ownerId, name: "Demo Store", slug: SLUG, whatsapp, currency: "PEN" }),
   );
+} else {
+  check(await db.from("stores").update({ whatsapp }).eq("owner_id", ownerId));
 }
 const store = check(await db.from("stores").select("id, slug").eq("owner_id", ownerId).single())!;
 if (store.slug !== SLUG) throw new Error("The demo account already has a different store.");
