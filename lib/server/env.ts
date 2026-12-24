@@ -23,7 +23,7 @@ const DEFAULT_LIMITS: AiLimits = {
   global: { cutout: 200, suggest: 200, on_model: 15 },
 };
 
-export function aiLimits(): AiLimits {
+export function aiLimits({ demo = false }: { demo?: boolean } = {}): AiLimits {
   const read = (scope: keyof AiLimits) =>
     Object.fromEntries(
       AI_STEPS.map((step) => {
@@ -36,5 +36,24 @@ export function aiLimits(): AiLimits {
         return [step, value];
       }),
     ) as Record<AiStep, number>;
-  return { store: read("store"), global: read("global") };
+  const limits = { store: read("store"), global: read("global") };
+  if (demo) limits.store.on_model = Math.min(limits.store.on_model, demoOnModelLimit());
+  return limits;
+}
+
+function demoOnModelLimit(): number {
+  const raw = process.env.AI_DEMO_DAILY_LIMIT_ON_MODEL?.trim();
+  const value = raw ? Number(raw) : 3;
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error("Missing or invalid environment variables: AI_DEMO_DAILY_LIMIT_ON_MODEL");
+  }
+  return value;
+}
+
+export const DEFAULT_DEMO_STORE_SLUG = "urban-rack-shop";
+
+/** null when the shared demo is switched off. */
+export function demoStoreSlug(): string | null {
+  const slug = process.env.DEMO_STORE_SLUG?.trim() || DEFAULT_DEMO_STORE_SLUG;
+  return slug === "off" ? null : slug;
 }

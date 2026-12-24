@@ -60,7 +60,7 @@ export async function handleUpload(request: Request): Promise<Outcome> {
     p_width: photo.width,
     p_height: photo.height,
     p_model_id: fields.data.modelId,
-    p_limits: aiLimits(),
+    p_limits: aiLimits({ demo: seller.isDemo }),
   });
   if (created.error) {
     // A parallel retry of the same upload may already own this file.

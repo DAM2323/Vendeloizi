@@ -20,7 +20,7 @@ export async function retryAiJob(jobId: string): Promise<Result<{ jobId: string 
     if (!job.data) return err("NOT_FOUND");
     if (job.data.status !== "failed" || !isRetryable(job.data.error_code)) return err("JOB_NOT_RETRYABLE");
 
-    const { data, error } = await createAdminClient().rpc("retry_ai_job", { p_job_id: jobId, p_limits: aiLimits() });
+    const { data, error } = await createAdminClient().rpc("retry_ai_job", { p_job_id: jobId, p_limits: aiLimits({ demo: seller.isDemo }) });
     if (error) return dbError("retryAiJob", error);
     revalidatePath("/app", "layout");
     return ok({ jobId: data });

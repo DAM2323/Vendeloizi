@@ -31,6 +31,7 @@ export async function saveProduct(input: SaveProductInput, intent: "save" | "pub
     const current = await seller.db.from("products").select("status").eq("id", id.data).maybeSingle();
     if (current.error) return dbError("saveProduct", current.error);
     if (!current.data) return err("NOT_FOUND");
+    if (seller.isDemo && current.data.status !== "draft") return err("DEMO_LOCKED");
 
     const mustBeComplete = intent === "publish" || current.data.status !== "draft";
     const parsed = (mustBeComplete ? completeProductSchema : saveProductSchema).safeParse(input);
@@ -63,6 +64,7 @@ export async function setProductStatus(input: SetStatusInput): Promise<Result<{ 
   return guard("setProductStatus", async () => {
     const seller = await currentSeller();
     if (!seller) return err("UNAUTHENTICATED");
+    if (seller.isDemo) return err("DEMO_LOCKED");
     const parsed = setStatusSchema.safeParse(input);
     if (!parsed.success) return validationError(parsed.error);
     const { productId, status } = parsed.data;
@@ -94,9 +96,19 @@ export async function deleteProduct(productId: string): Promise<Result<null>> {
     if (!seller) return err("UNAUTHENTICATED");
     if (!uuidSchema.safeParse(productId).success) return err("NOT_FOUND");
 
+    if (seller.isDemo) {
+      const current = await seller.db.from("products").select("status").eq("id", productId).maybeSingle();
+      if (current.error) return dbError("deleteProduct", current.error);
+      if (!current.data) return err("NOT_FOUND");
+      if (current.data.status !== "draft") return err("DEMO_LOCKED");
+    }
+
     const images = await seller.db.from("product_images").select("storage_path").eq("product_id", productId);
     if (images.error) return dbError("deleteProduct", images.error);
-    const deleted = await seller.db.from("products").delete().eq("id", productId).select("id");
+    let removal = seller.db.from("products").delete().eq("id", productId);
+    // A garment published by another visitor since the check above must survive.
+    if (seller.isDemo) removal = removal.eq("status", "draft");
+    const deleted = await removal.select("id");
     if (deleted.error) return dbError("deleteProduct", deleted.error);
     if (deleted.data.length === 0) return err("NOT_FOUND");
 

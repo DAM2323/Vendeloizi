@@ -40,6 +40,7 @@ export async function updateStore(input: UpdateStoreInput): Promise<Result<Store
   return guard("updateStore", async () => {
     const seller = await currentSeller();
     if (!seller) return err("UNAUTHENTICATED");
+    if (seller.isDemo) return err("DEMO_LOCKED");
     const parsed = updateStoreSchema.safeParse(input);
     if (!parsed.success) return validationError(parsed.error);
 

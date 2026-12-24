@@ -26,6 +26,8 @@ export const ERROR_MESSAGES = {
   AI_RESULT_EXPIRED: "This preview expired before we could save it. Try again.",
   AI_STORE_FAILED: "We couldn't save the AI image. Try again.",
   AI_INVALID_OUTPUT: "The AI answer wasn't usable. Fill in the details yourself.",
+  DEMO_LOCKED: "The shared demo keeps this as it is. Create a free account to try it.",
+  DEMO_UNAVAILABLE: "The demo isn't available right now. You can create a free account.",
   INTERNAL: "Something went wrong. Please try again.",
 } as const;
 
