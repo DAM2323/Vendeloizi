@@ -15,8 +15,7 @@ supabase/.branches/
 # Local only
 .claude/
 CLAUDE.md
-docs/*
-!docs/submission/
+docs/
 /samples/
 /tmp/
 .smoke-output/
