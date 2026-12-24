@@ -301,7 +301,7 @@ export function DetailScreen({
           </div>
         </div>
       </main>
-      <div className="sticky bottom-0 z-10">
+      <footer className="sticky bottom-0 z-10">
         <StockToast stock={stock} displayed={lastVariant ? quantityOf(lastVariant) : 0} />
         <p role="status" className={saved && !draft.dirty ? "border-t-[3px] border-ink bg-paper px-4 py-3 font-bold" : ""}>
           {saved && !draft.dirty ? t.common.saved : ""}
@@ -316,7 +316,7 @@ export function DetailScreen({
             </div>
           </div>
         ) : null}
-      </div>
+      </footer>
 
       {dialog === "delete" ? (
         <DeleteDialog

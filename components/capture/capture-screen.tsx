@@ -205,7 +205,7 @@ export function CaptureScreen({
       </main>
 
       {busy ? null : (
-        <div className="sticky bottom-0 flex flex-col gap-2 border-t-[3px] border-ink bg-paper px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <footer className="sticky bottom-0 flex flex-col gap-2 border-t-[3px] border-ink bg-paper px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {state.step === "failed" && state.retry ? (
             <>
               <button type="button" className="btn min-h-[4.75rem] w-full" onClick={send}>
@@ -220,7 +220,7 @@ export function CaptureScreen({
           ) : (
             [cameraButton, galleryButton]
           )}
-        </div>
+        </footer>
       )}
     </div>
   );

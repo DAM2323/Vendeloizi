@@ -63,7 +63,7 @@ export function AuthScreen(props: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col md:grid md:grid-cols-2">
-      <div className="on-blue px-4 pt-1 pb-8 md:flex md:flex-col md:px-12 md:pt-8">
+      <header className="on-blue px-4 pt-1 pb-8 md:flex md:flex-col md:px-12 md:pt-8">
         <div className="flex items-center justify-between">
           <Link href="/" className="sign inline-flex min-h-12 items-center text-[1.4375rem]">
             Vendeloizi
@@ -77,7 +77,7 @@ export function AuthScreen(props: Props) {
             {sent ? t.auth.sentTitle : signup ? t.auth.signupTitle : t.auth.loginTitle}
           </span>
         </h1>
-      </div>
+      </header>
 
       <main className="mx-auto w-full max-w-md px-4 py-8 md:my-auto">
         {sent ? (

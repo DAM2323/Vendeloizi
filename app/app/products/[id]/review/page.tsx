@@ -3,6 +3,7 @@ import { ReviewScreen } from "@/components/product/review-screen";
 import { titled } from "@/lib/server/i18n";
 import { retryAiJob } from "@/lib/server/actions/ai";
 import { deleteProduct, saveProduct } from "@/lib/server/actions/products";
+import { suggestionsEnabled } from "@/lib/server/env";
 import { requireStore } from "../../../require-store";
 import { loadGarment } from "../load";
 
@@ -17,6 +18,7 @@ export default async function Page({ params }: PageProps<"/app/products/[id]/rev
     <ReviewScreen
       product={product}
       progress={progress}
+      suggestions={suggestionsEnabled()}
       currency={store.currency}
       saveProduct={saveProduct}
       deleteProduct={deleteProduct}

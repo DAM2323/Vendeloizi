@@ -253,12 +253,12 @@ export function InventoryScreen({
         )}
         <StoreTools store={store} logOut={logOut} />
       </main>
-      <div className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper">
+      <footer className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper">
         <StockToast stock={stock} displayed={lastDisplayed} />
         <div className="mx-auto max-w-md px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SnapButton />
         </div>
-      </div>
+      </footer>
     </InventoryFrame>
   );
 }

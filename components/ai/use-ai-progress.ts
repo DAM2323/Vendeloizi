@@ -120,5 +120,5 @@ export function useAiProgress(
     }));
   }
 
-  return { progress, retryJob, retrying, retryError, active: progress.jobs.some(isActive) };
+  return { progress, retryJob, retrying, retryError };
 }

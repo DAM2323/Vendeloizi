@@ -103,15 +103,15 @@ export const en = {
     start: "Start free",
     demo: "Try the demo",
     demoOpening: "Opening the demo...",
-    photoAlt: "Drawing of a striped tee photographed on a tiled floor",
-    modelAlt: "Drawing of the same striped tee worn by a model",
-    illustration: "Illustration.",
-    illustrationText: "Your photo on the left, a preview on a model on the right.",
+    photoTag: "Garment photo",
+    photoAlt: "Blue and white striped shirt laid flat on a beige cloth",
+    modelAlt: "AI-generated preview of the same striped shirt worn by a model",
+    caption: "Real result from Clothsy AI, made in this app. The garment photo and the model are AI-generated.",
     stepsTitle: "From the rack to WhatsApp",
     steps: [
       {
         title: "Snap it",
-        text: "Lay the garment flat or hang it up, on its own, and take one photo. Vendeloizi can suggest its name, category and color.",
+        text: "Lay the garment flat or hang it up, on its own, and take one photo.",
       },
       {
         title: "List it",
@@ -122,6 +122,7 @@ export const en = {
         text: "Share your link. Customers pick a size and write to your WhatsApp. When you sell one, tap its size.",
       },
     ],
+    suggestNote: "Vendeloizi can suggest its name, category and color.",
     aiNote:
       "AI previews are optional. They always appear next to your real photo, clearly marked, and only if you turn them on.",
     open: "Open my store",
@@ -200,8 +201,11 @@ export const en = {
     moreSizes: (name: string) => `More sizes of ${name}`,
     more: "More",
     one: "One",
-    tabSoldOut: (name: string, value: string) => `${name}, ${size(value)}, sold out`,
-    tabSell: (name: string, value: string, left: number) => `Sell one ${name}, ${size(value)}, ${left} left`,
+    // Read aloud around the size and the number on the tab: "Sell one Polo, size M 3 in stock".
+    tabSell: (name: string) => `Sell one ${name}, size`,
+    tabInStock: "in stock",
+    tabEmpty: (name: string) => `${name}, size`,
+    tabSoldOut: "in stock, sold out",
   },
   stock: {
     sold: (count: number, value: string, name: string) => `Sold ${count}, ${size(value)}: ${name}`,
@@ -298,6 +302,7 @@ export const en = {
     mock: "Mock suggestions, not real AI. Change anything that is wrong.",
     suggested: "Name, category and color are suggestions. Change anything that is wrong.",
     empty: "No suggestions for this photo. Fill in the details yourself.",
+    manual: "Add the name, price and sizes.",
     saveDraft: "Save draft",
     publish: "Publish",
     publishing: "Publishing...",

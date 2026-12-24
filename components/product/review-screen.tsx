@@ -21,6 +21,7 @@ export type SaveProduct = (input: SaveProductInput, intent: "save" | "publish") 
 export function ReviewScreen({
   product,
   progress: initialProgress,
+  suggestions,
   currency,
   saveProduct,
   deleteProduct,
@@ -31,6 +32,7 @@ export function ReviewScreen({
 }: {
   product: Product;
   progress: AiProgress;
+  suggestions: boolean;
   currency: Currency;
   saveProduct: SaveProduct;
   deleteProduct: (productId: string) => Promise<Result<null>>;
@@ -50,13 +52,10 @@ export function ReviewScreen({
   const suggestJob = jobs.find((job) => job.step === "suggest");
   const hasSuggestion = Boolean(suggestion && (suggestion.name || suggestion.category || suggestion.color));
 
-  const note = suggestJob && isActive(suggestJob)
-    ? t.review.waiting
-    : hasSuggestion
-      ? suggestJob?.isMock
-        ? t.review.mock
-        : t.review.suggested
-      : t.review.empty;
+  // A draft made while suggestions were on keeps its suggestion, and says so.
+  let note = suggestions ? t.review.empty : t.review.manual;
+  if (hasSuggestion) note = suggestJob?.isMock ? t.review.mock : t.review.suggested;
+  else if (suggestions && suggestJob && isActive(suggestJob)) note = t.review.waiting;
 
   function fail(error: AppError) {
     setPending(null);
@@ -122,7 +121,7 @@ export function ReviewScreen({
           ) : null}
         </div>
       </main>
-      <div className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer className="sticky bottom-0 z-10 border-t-[3px] border-ink bg-paper pb-[max(1rem,env(safe-area-inset-bottom))]">
         <FormError error={draft.error} />
         <div className="mx-auto grid max-w-md grid-cols-[auto_1fr] gap-2 px-4 pt-3">
           <button type="button" className="btn btn-line px-4" aria-disabled={pending !== null} onClick={() => submit("save")}>
@@ -132,7 +131,7 @@ export function ReviewScreen({
             {pending === "publish" ? t.review.publishing : t.review.publish}
           </button>
         </div>
-      </div>
+      </footer>
       {dialog === "delete" ? (
         <DeleteDialog
           title={t.remove.draftTitle}

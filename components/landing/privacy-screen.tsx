@@ -18,7 +18,7 @@ export function PrivacyScreen() {
   const p = t.privacy;
   return (
     <>
-      <div className="on-blue px-4 pt-1 pb-8 md:px-8">
+      <header className="on-blue px-4 pt-1 pb-8 md:px-8">
         <div className="mx-auto max-w-2xl">
           <Link href="/" className="sign inline-flex min-h-12 items-center text-[1.4375rem]">
             Vendeloizi
@@ -27,7 +27,7 @@ export function PrivacyScreen() {
             <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">{t.titles.privacy}</span>
           </h1>
         </div>
-      </div>
+      </header>
       <main className="mx-auto flex max-w-2xl flex-col gap-9 px-4 py-9 text-lg">
         <Part title={p.stored.title}>
           <p>{p.stored.account}</p>

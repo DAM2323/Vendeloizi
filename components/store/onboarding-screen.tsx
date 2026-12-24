@@ -66,14 +66,14 @@ export function OnboardingScreen({
 
   return (
     <div className="min-h-dvh">
-      <div className="on-blue px-4 pt-6 pb-7">
+      <header className="on-blue px-4 pt-6 pb-7">
         <div className="mx-auto max-w-md">
           <h1>
             <span className="sign cut inline-block -rotate-1 px-5 pt-3 pb-4 text-4xl">{t.store.onboardingTitle}</span>
           </h1>
           <p className="mt-4 text-lg">{t.store.onboardingText}</p>
         </div>
-      </div>
+      </header>
       <main className="mx-auto max-w-md px-4 py-7">
         <form ref={form} noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
           <Field id="name" label={t.store.name} error={error?.fields?.name}>

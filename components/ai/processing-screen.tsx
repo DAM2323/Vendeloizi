@@ -8,7 +8,7 @@ import { useT } from "@/components/ui/i18n";
 import { CheckIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { findImage, ProductImg } from "@/components/ui/product-image";
-import { useAiProgress, type AdvanceJob, type RetryJob } from "./use-ai-progress";
+import { isActive, useAiProgress, type AdvanceJob, type RetryJob } from "./use-ai-progress";
 
 const SLOW_MS = 20_000;
 
@@ -22,20 +22,25 @@ function describe(t: Dict, job: AiJobView): string {
 
 export function ProcessingScreen({
   initial,
+  suggestions,
   retry,
   advance,
   initialSlow = false,
 }: {
   initial: AiProgress;
+  suggestions: boolean;
   retry: RetryJob;
   advance?: AdvanceJob;
   initialSlow?: boolean;
 }) {
   const t = useT();
-  const { progress, retryJob, retrying, retryError, active } = useAiProgress(initial, { retry, advance });
+  const { progress, retryJob, retrying, retryError } = useAiProgress(initial, { retry, advance });
   const [slow, setSlow] = useState(initialSlow);
   const photo = findImage(progress.images, "original");
-  const failed = progress.jobs.some((job) => job.status === "failed" && job.errorCode !== "AI_NOT_CONFIGURED");
+  // Switched off, the step still runs its course on the server, but the seller never hears of it.
+  const jobs = suggestions ? progress.jobs : progress.jobs.filter((job) => job.step !== "suggest");
+  const active = jobs.some(isActive);
+  const failed = jobs.some((job) => job.status === "failed" && job.errorCode !== "AI_NOT_CONFIGURED");
 
   useEffect(() => {
     if (!active) return;
@@ -62,7 +67,7 @@ export function ProcessingScreen({
           ) : null}
         </div>
         <ul aria-live="polite" className="border-b-2 border-ink">
-          {progress.jobs.map((job) => {
+          {jobs.map((job) => {
             const running = job.status === "running" || job.status === "waiting";
             const broken = job.status === "failed" && job.errorCode !== "AI_NOT_CONFIGURED";
             return (
@@ -91,11 +96,11 @@ export function ProcessingScreen({
           })}
         </ul>
       </main>
-      <div className="sticky bottom-0 border-t-[3px] border-ink bg-paper px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer className="sticky bottom-0 border-t-[3px] border-ink bg-paper px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Link href={`/app/products/${progress.productId}/review`} className="btn min-h-[4.75rem] w-full">
           {active ? t.ai.continue : t.ai.check}
         </Link>
-      </div>
+      </footer>
     </div>
   );
 }

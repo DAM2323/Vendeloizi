@@ -22,7 +22,7 @@ export function SizeTabs({
   const t = useT();
   const crowded = product.variants.length > MAX_TABS;
   const visible = crowded ? product.variants.slice(0, MAX_TABS - 1) : product.variants;
-  const box = "flex h-[3.0625rem] w-full flex-col items-center justify-center border-2 leading-none";
+  const box = "relative flex h-[3.0625rem] w-full flex-col items-center justify-center border-2 leading-none";
   return (
     <ul aria-label={t.inventory.sizesOf(name)} className="flex w-[3.375rem] shrink-0 flex-col gap-1">
       {visible.map((variant) => {
@@ -35,11 +35,6 @@ export function SizeTabs({
             <button
               type="button"
               aria-disabled={empty}
-              aria-label={
-                empty
-                  ? t.inventory.tabSoldOut(name, variant.size)
-                  : t.inventory.tabSell(name, variant.size, quantity)
-              }
               onClick={() => {
                 if (!empty) onSell(variant);
               }}
@@ -51,12 +46,15 @@ export function SizeTabs({
                     : "border-ink bg-paper active:bg-lemon active:text-coal"
               }`}
             >
+              {/* The name is built around what is on screen, so asking for "M 3" by voice finds the button. */}
+              <span className="sr-only">{empty ? t.inventory.tabEmpty(name) : t.inventory.tabSell(name)} </span>
               <span
                 className={`max-w-full truncate font-bold ${label.length > 4 ? "text-xs" : "text-[1.0625rem]"} ${empty ? "line-through" : ""}`}
               >
                 {label}
               </span>
-              <span className="mt-1 text-[0.9375rem] tabular-nums">{quantity}</span>
+              <span className="mt-1 text-[0.9375rem] tabular-nums"> {quantity}</span>
+              <span className="sr-only"> {empty ? t.inventory.tabSoldOut : t.inventory.tabInStock}</span>
             </button>
           </li>
         );

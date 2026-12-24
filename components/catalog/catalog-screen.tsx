@@ -33,12 +33,8 @@ export function CatalogScreen({
         </div>
       </header>
       {showFilters ? (
-        <div className="sticky top-0 z-10 border-b-2 border-ink bg-paper">
-          <div
-            role="group"
-            aria-label={t.catalog.filter}
-            className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-4 [scrollbar-width:none]"
-          >
+        <section aria-label={t.catalog.filter} className="sticky top-0 z-10 border-b-2 border-ink bg-paper">
+          <div className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-4 [scrollbar-width:none]">
             {[null, ...categories].map((code) => (
               <button
                 key={code ?? "all"}
@@ -53,7 +49,7 @@ export function CatalogScreen({
               </button>
             ))}
           </div>
-        </div>
+        </section>
       ) : null}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <p role="status" className="sr-only">

@@ -47,8 +47,8 @@ const inventory = (change: Partial<Parameters<typeof InventoryScreen>[0]> = {}) 
 const capture = (state: CaptureState, preview: string | null = null, denied = false) => (
   <CaptureScreen upload={f.never} initialState={state} initialPreview={preview} initialCameraDenied={denied} />
 );
-const processing = (progress: AiProgress, slow = false) => (
-  <ProcessingScreen initial={progress} retry={f.never} advance={f.neverAdvance} initialSlow={slow} />
+const processing = (progress: AiProgress, slow = false, suggestions = true) => (
+  <ProcessingScreen initial={progress} suggestions={suggestions} retry={f.never} advance={f.neverAdvance} initialSlow={slow} />
 );
 const review = (
   progress: AiProgress,
@@ -57,6 +57,7 @@ const review = (
   <ReviewScreen
     product={f.draft}
     progress={progress}
+    suggestions
     currency="PEN"
     saveProduct={f.reject("PRODUCT_INCOMPLETE", { price: "Enter a price.", variants: "Add at least one size." })}
     deleteProduct={f.reject("INTERNAL")}
@@ -92,8 +93,9 @@ const working = f.progress([f.job("cutout", "running"), f.job("suggest", "runnin
 const photo = f.drawingUrl("tee-photo");
 
 const SCREENS: Record<string, () => ReactNode> = {
-  landing: () => <LandingScreen enterDemo={f.reject("DEMO_UNAVAILABLE")} />,
-  "landing-no-demo": () => <LandingScreen enterDemo={null} />,
+  landing: () => <LandingScreen enterDemo={f.reject("DEMO_UNAVAILABLE")} suggestions={false} />,
+  "landing-suggestions": () => <LandingScreen enterDemo={f.reject("DEMO_UNAVAILABLE")} suggestions />,
+  "landing-no-demo": () => <LandingScreen enterDemo={null} suggestions={false} />,
   signup: () => <AuthScreen mode="signup" submit={f.reject("EMAIL_TAKEN")} />,
   "signup-field-errors": () => (
     <AuthScreen
@@ -162,6 +164,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   "capture-failed": () =>
     capture({ step: "failed", error: { code: "INTERNAL", message: MESSAGES.offline }, retry: true }, photo),
   processing: () => processing(working),
+  "processing-suggestions-off": () => processing(working, false, false),
   "processing-slow": () =>
     processing(
       f.progress([f.job("cutout", "succeeded"), f.job("suggest", "succeeded"), f.job("on_model", "waiting")]),
@@ -200,6 +203,7 @@ const SCREENS: Record<string, () => ReactNode> = {
         false,
       ),
     ),
+  "review-suggestions-off": () => review(working, { suggestions: false }),
   "review-skipped": () =>
     review(
       f.progress([

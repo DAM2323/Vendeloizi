@@ -186,6 +186,8 @@ test("sold one, undo, and out of stock", async ({ page, makeSeller }) => {
   const name = `Polo Vendido ${shortId()}`;
   const product = await seedProduct(seller, { name, status: "published", sizes: { M: 1 } });
   await logIn(page, seller);
+  // The size and the number on the tab are part of its name.
+  await expect(page.getByRole("button", { name: `Sell one ${name}, size M 1 in stock`, exact: true })).toBeVisible();
   await page.goto(`/app/products/${product.id}`);
   await soldOneM(page).click();
   await expect(page.getByText("Sold out").first()).toBeVisible();

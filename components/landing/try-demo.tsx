@@ -28,7 +28,7 @@ export function TryDemo({ enterDemo }: { enterDemo: EnterDemo }) {
 
   return (
     <>
-      <button type="button" className="btn-text min-h-[3.75rem] px-2 whitespace-nowrap" aria-disabled={pending} onClick={open}>
+      <button type="button" className="btn-text min-h-[3.75rem] px-2 whitespace-nowrap 2xl:text-2xl" aria-disabled={pending} onClick={open}>
         {pending ? t.landing.demoOpening : t.landing.demo}
       </button>
       <div className={`basis-full ${error ? "mt-2" : ""}`}>

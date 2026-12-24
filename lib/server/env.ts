@@ -52,6 +52,11 @@ function demoOnModelLimit(): number {
 
 export const DEFAULT_DEMO_STORE_SLUG = "urban-rack-shop";
 
+/** false only when name suggestions are switched off. Then no screen may promise them. */
+export function suggestionsEnabled(): boolean {
+  return process.env.AI_VISION_PROVIDER?.trim().toLowerCase() !== "off";
+}
+
 /** null when the shared demo is switched off. */
 export function demoStoreSlug(): string | null {
   const slug = process.env.DEMO_STORE_SLUG?.trim() || DEFAULT_DEMO_STORE_SLUG;

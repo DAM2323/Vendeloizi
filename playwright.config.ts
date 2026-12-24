@@ -5,6 +5,7 @@ import { defineConfig } from "@playwright/test";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PORT = 3400;
 const PORT_AI_FAILING = 3401;
+const PORT_SUGGESTIONS_OFF = 3402;
 
 // Load local secrets without printing them. Variables already set in the shell win.
 if (existsSync(`${ROOT}.env.local`)) process.loadEnvFile(`${ROOT}.env.local`);
@@ -73,13 +74,18 @@ export default defineConfig({
   projects: [
     {
       name: "mobile",
-      testIgnore: /ai-failure\.spec\.ts/,
+      testIgnore: /(ai-failure|suggestions-off)\.spec\.ts/,
       use: { ...mobile, baseURL: `http://127.0.0.1:${PORT}` },
     },
     {
       name: "mobile-ai-failing",
       testMatch: /ai-failure\.spec\.ts/,
       use: { ...mobile, baseURL: `http://127.0.0.1:${PORT_AI_FAILING}` },
+    },
+    {
+      name: "mobile-suggestions-off",
+      testMatch: /suggestions-off\.spec\.ts/,
+      use: { ...mobile, baseURL: `http://127.0.0.1:${PORT_SUGGESTIONS_OFF}` },
     },
   ],
   webServer: [
@@ -99,6 +105,16 @@ export default defineConfig({
       url: `http://127.0.0.1:${PORT_AI_FAILING}/login`,
       reuseExistingServer: false,
       env: { ...aiEnv, MOCK_AI_FAIL: "cutout,suggest,on_model" },
+      stdout: "ignore",
+      stderr: "pipe",
+      timeout: 120_000,
+    },
+    {
+      command: `npx next start -p ${PORT_SUGGESTIONS_OFF}`,
+      cwd: ROOT,
+      url: `http://127.0.0.1:${PORT_SUGGESTIONS_OFF}/login`,
+      reuseExistingServer: false,
+      env: { ...aiEnv, AI_VISION_PROVIDER: "off" },
       stdout: "ignore",
       stderr: "pipe",
       timeout: 120_000,
