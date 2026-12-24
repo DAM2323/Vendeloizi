@@ -1,0 +1,37 @@
+# Local development stack. https://supabase.com/docs/guides/local-development/cli/config
+project_id = "vendeloizi"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+# Demo data needs auth users and storage files, so it lives in `npm run db:seed`.
+enabled = false
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+minimum_password_length = 8
+
+[auth.rate_limit]
+# Raised so automated tests can create accounts; the hosted project keeps its own limits.
+sign_in_sign_ups = 1000
+token_refresh = 1000
+
+[auth.email]
+enabled = true
+enable_confirmations = false
