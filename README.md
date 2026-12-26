@@ -23,7 +23,9 @@ Built for HackTheFashion Global'26, track Try-On Commerce. The try-on step uses 
 - Review screen with the real photo and the AI preview side by side, editable fields, sizes with piece counts, and Publish or Save draft.
 - Store panel: sold today, last 7 days, stock and sizes running low, with a sales chart and the latest sales. A side menu on a computer, a bottom bar on a phone.
 - Garments with search, category and status filters, drafts, hidden and sold-out states. One-tap "Sold one" with undo on a phone, a full table on a computer.
-- Sales history for today, 7 or 30 days, with undo. It lists what the seller marks as sold. The app does not take payments and does not read WhatsApp.
+- Sales history for today, 7 or 30 days, with undo. It lists what the seller marks as sold. Test payments made online show up on their own. The app does not read WhatsApp.
+- **See it on someone like you.** The seller asks for the garment on more AI-generated models, one by one. Buyers pick a model at the top of the store and every garment that has that view changes to it, next to the real photo. Buyers never upload a photo of themselves. It shows the style and does not predict fit.
+- **Test payment online, in the demo store only.** The buyer picks a size, the unit is held for 15 minutes, and an approved test payment lowers the stock and records the sale. Other stores keep WhatsApp only.
 - Public catalogue at `/s/<your-store>` with a category filter, size availability and an "Order on WhatsApp" button that fills in the garment name, size and price.
 - Hide or delete a garment. Hidden garments and their photos are no longer served to buyers.
 - A privacy page that explains what is stored and sent to which service.
@@ -39,9 +41,10 @@ What runs by default in a fresh copy of this repository, and what is not verifie
 - **Background cleanup (`u2netp`) is real and runs on the server.** It needs no key. Turn it on with `AI_CUTOUT_PROVIDER=u2netp`.
 - **Clothsy AI works against the live service.** On 24 December 2026 one garment image went through the deployed app: the preview came back in under 30 seconds and kept the color, stripes and buttons. That garment image was AI-generated for the test. More garment types and real photos are still to be checked. The unit tests use fake responses.
 - **Gemini suggestions are implemented but not yet verified against the live service.** The adapter is covered by unit tests that use fake responses. Turn it on with `AI_VISION_PROVIDER=gemini`.
-- **The two model photos are in the repository.** They are AI-generated adults, not real people. If one is missing or invalid, the on-model step reports that it is not available and the seller publishes with the real photo.
+- **Two of the six planned model photos are in the repository.** They are AI-generated adults, not real people. A model without a photo is not offered. If one is missing or invalid, the on-model step reports that it is not available and the seller publishes with the real photo.
 - **Tested on a simulated phone.** The checks run in Chromium at 360 x 740. Real phones and Safari are still to be checked.
-- **No payments.** Buyers order on WhatsApp and pay the seller directly. The app does not handle money.
+- **Payments are test only.** The online payment uses Mercado Pago Checkout Pro in test mode, or a labelled simulation. It turns itself off unless the account behind the token is a Mercado Pago test user, so it cannot charge real money. It has not been verified against the live Mercado Pago service yet: the tests use fake responses.
+- **Extra model views** use the same Clothsy step as the main preview. They are tested with the mock and still to be checked against the live service.
 
 ## Built during the hackathon
 
@@ -52,7 +55,7 @@ Vendeloizi is a new project. The first commit is from 24 December 2026, inside t
 - **Frontend and server:** Next.js 16 (App Router) with React 19. Server components read data, server actions and route handlers write it, and the client uses `Result` objects instead of thrown errors for expected failures.
 - **Data:** Supabase for Postgres, Auth and Storage. Row Level Security keeps each seller to their own rows. Stock changes, status changes and AI quota go through SQL functions that lock the rows they change, which is meant to stop concurrent sales from overselling. A sale and its stock change are saved together, or not at all. The database tests cover this. Product photos live in a private bucket and are served only through the app.
 - **Shared rules:** the same Zod schemas validate forms on the phone and on the server. Prices, sizes, slugs and WhatsApp numbers are normalised in one place.
-- **AI pipeline:** each garment has up to three AI jobs (cutout, suggest, on_model). Jobs are rows in `ai_jobs`. The browser asks a route to advance a job, and the server moves it through queued, running, waiting, succeeded or failed. A reload resumes the same job. Daily limits per store and globally are enforced in the database before any paid call.
+- **AI pipeline:** each garment has up to three AI jobs (cutout, suggest, on_model), plus one for each extra model view. Jobs are rows in `ai_jobs`. The browser asks a route to advance a job, and the server moves it through queued, running, waiting, succeeded or failed. A reload resumes the same job. Daily limits per store and globally are enforced in the database before any paid call.
 - **Providers:** each step has a mock, a real provider and an "off" switch. Selection happens in `lib/ai/index.ts`. A real provider without its key falls back to the mock and logs a warning.
 
 ## How Clothsy AI is used
@@ -110,6 +113,9 @@ All variables are server-side. None of them starts with `NEXT_PUBLIC_`, so the b
 | `SUPABASE_SECRET_KEY` | Server-only key for storage and AI jobs. Never expose it. | required |
 | `AI_ON_MODEL_PROVIDER` | `mock`, `clothsy` or `off` | `mock` |
 | `CLOTHSY_API_KEY` | Clothsy AI key | empty |
+| `PAYMENTS_PROVIDER` | `mercadopago`, `mock` or `off`. Only the demo store offers payment. Unset, it is on only when the token below is set | `off` |
+| `MERCADOPAGO_ACCESS_TOKEN` | Access token of a Mercado Pago **test** account | empty |
+| `MERCADOPAGO_WEBHOOK_SECRET` | Secret that signs the payment notifications. Without it, the return page confirms the payment | empty |
 | `AI_CUTOUT_PROVIDER` | `mock`, `u2netp` or `off` | `mock` |
 | `CUTOUT_API_KEY` | Reserved for a paid cutout provider. Not needed for `u2netp`. | empty |
 | `AI_VISION_PROVIDER` | `mock`, `gemini` or `off` | `mock` |
