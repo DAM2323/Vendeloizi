@@ -15,6 +15,13 @@ export async function downloadImage(admin: Db, path: string): Promise<Uint8Array
   return new Uint8Array(await data.arrayBuffer());
 }
 
+/** Paths of the files in one {store_id}/{product_id} folder. A failure is logged and gives none. */
+export async function listProductImages(admin: Db, folder: string): Promise<string[]> {
+  const { data, error } = await admin.storage.from(BUCKET).list(folder, { limit: 100 });
+  if (error) logError("listProductImages", error);
+  return (data ?? []).map((file) => `${folder}/${file.name}`);
+}
+
 /** An orphan file is only wasted space, so a failed removal is logged and ignored. */
 export async function removeImages(admin: Db, paths: string[]): Promise<void> {
   if (paths.length === 0) return;

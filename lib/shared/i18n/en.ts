@@ -1,5 +1,5 @@
 // lib/shared/i18n/en.ts
-import { CATEGORIES, CURRENCIES, LIST_LIMIT, ONE_SIZE, type Category, type Currency } from "../constants";
+import { CATEGORIES, CURRENCIES, LIST_LIMIT, ONE_SIZE, type Category, type Currency, type ModelId } from "../constants";
 import { MESSAGES, type MessageKey } from "../messages";
 import { ERROR_MESSAGES, type ErrorCode } from "../result";
 
@@ -13,6 +13,15 @@ export const en = {
     Currency,
     string
   >,
+  /** Only read aloud, after the name of the model. How each one looks, never sizes nor origin. */
+  models: {
+    womenswear: "woman with brown hair",
+    menswear: "man with short hair",
+    woman_curvy: "curvy woman",
+    woman_senior: "older woman with grey hair",
+    man_broad: "broad-built man",
+    woman_deep: "woman with dark skin",
+  } as Record<ModelId, string>,
   colors: {
     black: "Black",
     white: "White",
@@ -50,6 +59,7 @@ export const en = {
     onboarding: "Create your store",
     privacy: "What we do with your data",
     store: "Store",
+    order: "Your order",
   },
 
   /** The language button is written in the language it switches to. */
@@ -253,6 +263,7 @@ export const en = {
     undoneGone: "Sale undone. That size no longer exists, so your stock did not change.",
     truncated: `Showing the latest ${LIST_LIMIT} sales. The total counts all of them.`,
     note: "These are the sales you mark when you tap a size.",
+    noteOnline: "These are the sales you mark when you tap a size, and the ones paid online in test mode.",
   },
   myStore: {
     linkTitle: "Your store link",
@@ -326,7 +337,7 @@ export const en = {
       unreadable: "We couldn't open that file. Use a JPEG, PNG or WebP photo.",
       heic: "That photo is in HEIC format and this browser can't open it. Take the photo here with the camera, or save it as JPEG first.",
     },
-    models: { womenswear: "Womenswear model", menswear: "Menswear model", none: "No model preview" },
+    noModel: "No model preview",
     pickedAlt: "The photo you picked",
     preparing: "Making the photo lighter...",
     uploading: "Uploading your photo...",
@@ -366,8 +377,11 @@ export const en = {
     onModel: "AI preview",
     cutout: "Clean background",
     original: "Real photo",
-    onModelAlt: (name: string) => `AI-generated preview of ${name} on a model`,
-    onModelMockAlt: (name: string) => `Mock preview of ${name} on a model`,
+    /** model is a name with its description, or null when it is not known. */
+    onModelAlt: (name: string, model: string | null) =>
+      `AI-generated preview of ${name} on a model${model ? `: ${model}` : ""}`,
+    onModelMockAlt: (name: string, model: string | null) =>
+      `Mock preview of ${name} on a model${model ? `: ${model}` : ""}`,
     cutoutAlt: (name: string) => `${name} with its background removed`,
     cutoutMockAlt: (name: string) => `Mock preview of ${name} with a clean background`,
     originalAlt: (name: string) => `Real photo of ${name}`,
@@ -377,11 +391,27 @@ export const en = {
     skippedTitle: "AI preview skipped",
     skippedText: "Your store shows your real photo.",
     missingTitle: "No AI preview",
-    showOnModel: "Show AI preview in my catalog",
+    showOnModel: "Show AI previews in my catalog",
     useCutout: "Use clean background",
     cutoutText: "How your photo looks without the background.",
   },
 
+  modelViews: {
+    title: "Models",
+    text: "Your customers can choose who they see this garment on.",
+    cost: (left: number) => `Uses 1 AI preview. ${left} left today.`,
+    noneLeft: "No AI previews left today. Come back tomorrow to make more.",
+    make: "Make preview",
+    uses: "Uses 1",
+    asking: "Starting...",
+    making: "Making it...",
+    wait: "One at a time. It can take a minute, and you can leave this page: it continues when you come back.",
+    makingFor: (model: string) => `Making the preview: ${model}.`,
+    readyFor: (model: string) => `Preview ready: ${model}.`,
+    failedFor: (model: string) => `The preview could not be made: ${model}.`,
+    off: "Your customers don't see these previews yet.",
+    save: "Save your changes and your customers will see them.",
+  },
   product: {
     name: "Name",
     category: "Category",
@@ -443,8 +473,62 @@ export const en = {
     hide: "Hide from my store",
   },
 
+  seeItOn: {
+    title: "See it on someone like you",
+    any: "Any model",
+    note: "Shows the style. It does not predict fit. The models are AI-generated.",
+    start: "Tap a person to change who wears the clothes.",
+    showing: (count: number, total: number): string =>
+      count === total
+        ? "Every garment here is shown on this model."
+        : count === 0
+          ? "Nothing here is shown on this model yet. You see the real photos."
+          : `${count} of ${total} garments ${count === 1 ? "is" : "are"} shown on this model. The rest show the real photo.`,
+  },
+  pay: {
+    pay: "Pay online",
+    paying: "Holding it for you...",
+    test: "Test payment. No real money moves.",
+    online: "Online",
+  },
+  order: {
+    title: "Your order",
+    number: "Order",
+    size: "Size",
+    toStore: "Back to the store",
+    pending: "It is yours for now",
+    pendingText: "Finish paying before the time runs out. This page updates by itself.",
+    timeLeft: "Time left",
+    minutesLeft: (minutes: number) => (minutes === 1 ? "1 minute left to pay." : `${minutes} minutes left to pay.`),
+    timeUp: "Checking your order...",
+    continue: "Continue to payment",
+    simTitle: "Simulation",
+    simText: "There is no payment service here. Choose how the payment ends.",
+    approve: "Approve the payment",
+    decline: "Decline the payment",
+    working: "One moment...",
+    paid: "Paid!",
+    paidText: "Now write to the store to arrange the delivery.",
+    write: "Write on WhatsApp",
+    keep: "Keep this page: it is the proof of your order.",
+    rejected: "Payment declined",
+    rejectedText: "The payment did not go through and the garment is free again. You can try once more.",
+    again: "Try again",
+    expired: "Time ran out",
+    expiredText: "This order is closed and the garment went back to the store. You can start again.",
+    refunding: "Refund on its way",
+    refundingText: "The garment sold out before your payment arrived, so your payment is going back to you.",
+    refunded: "Refunded",
+    refundedText: "The garment sold out before your payment arrived, so your payment went back to you.",
+    message: (p: { store: string; order: string; product: string; size: string; price: string }) =>
+      `Hi ${p.store}! I paid for test order ${p.order}: "${p.product}", ${size(p.size)}, ${p.price}. How do we arrange the delivery?`,
+    missingTitle: "We can't find this order",
+    missingText: "Check the link: it may be incomplete.",
+    missingAction: "Go to the start page",
+  },
   catalog: {
     intro: "Pick a size and order by WhatsApp.",
+    introPay: "Pick your size, then pay online or order by WhatsApp.",
     filter: "Filter by category",
     all: "All",
     count: (count: number) => (count === 1 ? "1 garment" : `${count} garments`),
@@ -472,11 +556,12 @@ export const en = {
         "We also store the sales you mark: the garment, its size, its price, and the date and time. They stay in your list even if you delete the garment. You can undo a sale to remove it.",
       metadata:
         "We remove camera metadata from garment photos before storing them. That includes the location where the photo was taken.",
-      cookies: "If you choose a language or a theme, a cookie on your device remembers it.",
+      cookies:
+        "If you choose a language or a theme, or a model in a store, a cookie on your device remembers it.",
     },
     public: {
       title: "What your customers can see",
-      text: "Your public store shows your store name, your published garments, their photos and prices, and which sizes are available. It never shows how many you have. The order button opens a chat with your WhatsApp number, so customers can see that number.",
+      text: "Your public store shows your store name, your published garments, their photos, the AI previews you turned on, their prices, and which sizes are available. It never shows how many you have. The order button opens a chat with your WhatsApp number, so customers can see that number.",
     },
     people: {
       title: "Photograph the garment alone",
@@ -484,11 +569,17 @@ export const en = {
     },
     onModel: {
       title: "AI previews on a model",
-      text: "If you choose a model when you add a garment, the garment photo is sent to Clothsy AI, which makes the preview. Clothsy AI keeps the garment photo and the preview for 90 days and uses them to train its AI. Deleting them does not undo training that already happened.",
+      text: "If you choose a model when you add a garment, or ask later for a preview on another model, the garment photo is sent to Clothsy AI, which makes the preview. It is sent once for each preview you ask for. Clothsy AI keeps the garment photo and the preview for 90 days and uses them to train its AI. Deleting them does not undo training that already happened.",
       linkBefore: "You can read",
       link: "the Clothsy AI terms",
-      skip: "Choose “No model preview” and that garment is never sent to Clothsy AI.",
-      models: "The models in the previews are adults generated by AI. They are not real people.",
+      skip: "Choose “No model preview” and that garment is not sent to Clothsy AI, unless you ask for a preview later.",
+      models: "The models in the previews are adults generated by AI. They are not real people. Your customers only choose a model: they never upload photos of themselves.",
+    },
+    payments: {
+      title: "Online test payment",
+      text: "Only the demo store offers online payment, and only as a test: no real money moves. We store the order: the garment, its size, its price, the status of the payment and its number. We never ask for or store the buyer's name, contact or card.",
+      provider: "When Mercado Pago is on, the payment happens on its own page, under its own terms, and we only receive the result. Otherwise the payment is a simulation inside this app.",
+      device: "While you pay, the tab of your browser remembers the order number so that you do not start twice. It is forgotten when you close the tab.",
     },
     suggestions: {
       title: "AI name suggestions",

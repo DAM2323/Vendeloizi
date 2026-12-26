@@ -1,12 +1,13 @@
 // lib/shared/types.ts
-import type { AiStep, Category, Currency, ProductStatus } from "./constants";
+import type { AiStep, Category, Currency, ModelId, OrderStatus, ProductStatus, SaleChannel } from "./constants";
 import type { AiErrorCode } from "./result";
 import type { ProductSuggestion } from "./schemas";
 
-export type ImageKind = "original" | "cutout" | "on_model";
+export type ImageKind = "original" | "cutout" | "on_model" | "model_view";
 export type ProductImage = {
   id: string; // use imageUrl(id, width)
   kind: ImageKind;
+  modelId: ModelId | null; // set on on_model and model_view
   isMock: boolean;
   width: number;
   height: number;
@@ -57,6 +58,22 @@ export type AiAdvance = AiProgress & {
   retryAfterMs: number | null; // for the job just advanced; null: that job is finished
 };
 
+// One entry per available model, in MODEL_IDS order.
+export type ModelViews = {
+  views: {
+    modelId: ModelId;
+    status: "none" | AiJobStatus;
+    jobId: string | null;
+    imageId: string | null;
+    isMock: boolean;
+    errorCode: AiErrorCode | null; // set only when failed
+    canRetry: boolean; // retry with retryAiJob(jobId)
+    isMain: boolean; // the on_model preview chosen at upload
+    canRequest?: boolean; // requestModelView may be called for this model now
+  }[];
+  leftToday: number; // AI previews the store can still request today
+};
+
 export type PublicProduct = {
   id: string;
   name: string;
@@ -64,7 +81,7 @@ export type PublicProduct = {
   color: string | null;
   price: number;
   sizes: { size: string; available: boolean }[]; // never the exact quantity
-  images: ProductImage[]; // original, plus cutout and on_model only if the seller turned them on
+  images: ProductImage[]; // original, plus cutout, on_model and model_view only if the seller turned them on
 };
 export type PublicCatalog = {
   store: Pick<Store, "name" | "slug" | "whatsapp" | "currency">;
@@ -79,6 +96,7 @@ export type Sale = {
   price: number; // copied at the time of the sale
   soldAt: string; // ISO 8601
   imageId: string | null; // the original photo
+  channel?: SaleChannel; // always sent by the server; an online sale cannot be undone
 };
 export type SalesTotal = { units: number; amount: number };
 export type LowSize = {
@@ -102,3 +120,25 @@ export type Dashboard = {
 };
 export type SalesPeriod = "today" | "7d" | "30d";
 export type SalesPage = { period: SalesPeriod; total: SalesTotal; sales: Sale[]; truncated: boolean }; // up to 200
+
+// Online payment in test mode. No real money ever moves.
+export type PaymentOffer = {
+  offered: boolean; // true only for the demo store with a working test provider
+  isSimulation: boolean; // the built-in mock: say it is a simulation
+};
+export type OrderView = {
+  id: string;
+  status: OrderStatus; // a pending order past expiresAt is reported as "expired"
+  refundPending: boolean; // paid, out of stock, and the refund has not gone through yet
+  isSimulation: boolean; // show the approve and reject buttons of the mock
+  productName: string;
+  size: string;
+  price: number;
+  currency: Currency;
+  imageId: string | null; // the original photo
+  store: Pick<Store, "name" | "slug" | "whatsapp">;
+  checkoutUrl: string | null; // set only while pending
+  expiresAt: string; // ISO 8601
+  paidAt: string | null;
+};
+export type CreatedOrder = { orderId: string; checkoutUrl: string; expiresAt: string };

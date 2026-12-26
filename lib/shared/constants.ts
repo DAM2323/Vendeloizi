@@ -43,12 +43,20 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 export const AI_STEPS = ["cutout", "suggest", "on_model"] as const;
 export type AiStep = (typeof AI_STEPS)[number];
 
-export const MODEL_IDS = ["womenswear", "menswear"] as const;
+// AI-generated adults. Order is the display order.
+export const MODEL_IDS = [
+  "womenswear", "menswear", "woman_curvy", "woman_senior", "man_broad", "woman_deep",
+] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 export const DEFAULT_MODEL_ID: ModelId = "womenswear";
+// Models that have a photo in lib/ai/assets/models. Only these are offered or accepted.
+// Written by scripts/model-thumbnails.ts; do not edit by hand.
+export const AVAILABLE_MODEL_IDS: readonly ModelId[] = ["womenswear", "menswear"];
+// Public thumbnail of an available model, 192 px square.
+export const modelThumbnailPath = (modelId: ModelId) => `/models/${modelId}.jpg`;
 // "none": the seller skips the AI preview, so the garment is never sent to the try-on service.
-export const UPLOAD_MODEL_CHOICES = [...MODEL_IDS, "none"] as const;
-export type UploadModelChoice = (typeof UPLOAD_MODEL_CHOICES)[number];
+export type UploadModelChoice = ModelId | "none";
+export const UPLOAD_MODEL_CHOICES: readonly UploadModelChoice[] = [...AVAILABLE_MODEL_IDS, "none"];
 
 export const PICKED_FILE_MAX_BYTES = 25_000_000; // before compressing, client only
 export const UPLOAD_MAX_BYTES = 4_000_000; // what reaches the server
@@ -56,3 +64,7 @@ export const UPLOAD_MAX_SIDE = 1600;
 export const UPLOAD_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_QUANTITY = 9999;
 export const LIST_LIMIT = 200;
+
+export const ORDER_STATUSES = ["pending", "paid", "rejected", "expired", "refunded"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type SaleChannel = "manual" | "online";

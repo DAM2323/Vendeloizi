@@ -114,6 +114,16 @@ describe("StockQueue", () => {
     expect([s.stock(), s.sales.size]).toEqual([1, 0]);
   });
 
+  it("when the last unit is being paid online, puts the number back and sends nothing else", async () => {
+    const s = setup(2, (_, call) => (call > 1 ? "UNIT_RESERVED" : null));
+    s.queue.push(M, 2, sell("a"));
+    s.queue.push(M, 1, sell("b"));
+    await s.idle;
+    expect(s.sent).toEqual(["sell a", "sell b"]);
+    expect(s.seen).toEqual([1, 0, 0, 1]);
+    expect(s.problems).toEqual(["UNIT_RESERVED"]);
+  });
+
   it("stops and reports when the session is over", async () => {
     const s = setup(3, () => "UNAUTHENTICATED");
     s.queue.push(M, 3, sell("a"));

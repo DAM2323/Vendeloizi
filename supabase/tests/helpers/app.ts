@@ -121,7 +121,7 @@ export async function image(jar: Jar, imageId: string, query = "") {
   };
 }
 
-export type Step = "cutout" | "suggest" | "on_model";
+export type Step = "cutout" | "suggest" | "on_model" | "model_view";
 
 export async function jobsOf(productId: string) {
   const { data, error } = await admin.from("ai_jobs").select("*").eq("product_id", productId).order("attempt");
@@ -178,14 +178,16 @@ const psqlArgs = ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-d", "p
 
 export const sql = (query: string) => execFileSync("docker", [...psqlArgs, "-c", query]).toString().trim();
 
+export const lockVariant = (variantId: string) => lockRow("product_variants", variantId);
+
 /** Holds a row lock from a separate connection until release() is called. */
-export async function lockVariant(variantId: string) {
+export async function lockRow(table: "products" | "product_variants", id: string) {
   const child = spawn("docker", psqlArgs);
   const locked = new Promise<void>((resolve, reject) => {
     child.stdout.on("data", (chunk) => chunk.toString().includes("locked") && resolve());
     child.on("error", reject);
   });
-  child.stdin.write(`begin; select id from public.product_variants where id = '${variantId}' for update;\n`);
+  child.stdin.write(`begin; select id from public.${table} where id = '${id}' for update;\n`);
   child.stdin.write("select 'locked';\n");
   await locked;
   return async () => {

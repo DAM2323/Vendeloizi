@@ -17,7 +17,7 @@ import type { Product } from "@/lib/shared/types";
 import { currentSeller } from "../auth";
 import { dbError, guard, validationError } from "../errors";
 import { PRODUCT_SELECT, toProduct, type ProductRow } from "../products";
-import { removeImages } from "../storage";
+import { listProductImages, removeImages } from "../storage";
 import { createAdminClient } from "../supabase";
 
 export async function saveProduct(input: SaveProductInput, intent: "save" | "publish"): Promise<Result<Product>> {
@@ -115,8 +115,12 @@ export async function deleteProduct(productId: string): Promise<Result<null>> {
     if (deleted.error) return dbError("deleteProduct", deleted.error);
     if (deleted.data.length === 0) return err("NOT_FOUND");
 
+    // The folder is listed too: an extra view may have been saved since the paths were read.
+    const admin = createAdminClient();
     const paths = images.data.map((i) => i.storage_path);
-    await removeImages(createAdminClient(), paths);
+    const folder = paths[0]?.slice(0, paths[0].lastIndexOf("/"));
+    if (folder) paths.push(...(await listProductImages(admin, folder)));
+    await removeImages(admin, [...new Set(paths)]);
     revalidatePath("/app", "layout");
     return ok(null);
   });

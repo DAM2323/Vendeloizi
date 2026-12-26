@@ -4,7 +4,7 @@ import { MESSAGES } from "./messages";
 import { normalizeWhatsapp } from "./whatsapp";
 import {
   CATEGORY_CODES, CURRENCY_CODES, DEFAULT_CURRENCY, DEFAULT_MODEL_ID,
-  MAX_QUANTITY, PRODUCT_STATUSES, UPLOAD_MODEL_CHOICES,
+  MAX_QUANTITY, MODEL_IDS, PRODUCT_STATUSES, UPLOAD_MODEL_CHOICES,
 } from "./constants";
 
 export const uuidSchema = z.uuid(MESSAGES.id);
@@ -102,6 +102,29 @@ export const uploadFieldsSchema = z.object({
   productId: uuidSchema,
   modelId: z.enum(UPLOAD_MODEL_CHOICES).default(DEFAULT_MODEL_ID),
 });
+// The server also checks that the model has a photo and is not the main one.
+export const requestModelViewSchema = z.object({
+  productId: uuidSchema,
+  modelId: z.enum(MODEL_IDS),
+});
+// Online payment. The buyer is anonymous; price and name always come from the database.
+export const createOrderSchema = z.object({
+  orderId: uuidSchema, // client-generated: a double tap never reserves twice
+  slug: slugSchema,
+  productId: uuidSchema,
+  size: sizeSchema,
+});
+export const orderRefSchema = z.object({
+  slug: slugSchema,
+  orderId: uuidSchema,
+  // Return parameter of the provider. Only a hint: the payment is always read from its API.
+  paymentId: z.string().regex(/^\d{1,30}$/).optional().catch(undefined),
+});
+export const mockPaymentSchema = z.object({
+  slug: slugSchema,
+  orderId: uuidSchema,
+  outcome: z.enum(["approve", "reject"]),
+});
 // Invalid search params fall back to "no filter"; they never break the page.
 export const inventoryFilterSchema = z.object({
   q: z.string().trim().max(80).optional().catch(undefined),
@@ -124,6 +147,10 @@ export type SaveProductInput = z.input<typeof saveProductSchema>;
 export type AdjustStockInput = z.input<typeof adjustStockSchema>;
 export type SellUnitInput = z.input<typeof sellUnitSchema>;
 export type UndoSaleInput = z.input<typeof undoSaleSchema>;
+export type RequestModelViewInput = z.input<typeof requestModelViewSchema>;
 export type SetStatusInput = z.input<typeof setStatusSchema>;
+export type CreateOrderInput = z.input<typeof createOrderSchema>;
+export type OrderRefInput = z.input<typeof orderRefSchema>;
+export type MockPaymentInput = z.input<typeof mockPaymentSchema>;
 export type InventoryFilter = z.infer<typeof inventoryFilterSchema>;
 export type ProductSuggestion = z.infer<typeof productSuggestionSchema>;

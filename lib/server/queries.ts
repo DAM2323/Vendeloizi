@@ -1,16 +1,22 @@
 import "server-only";
-import { LIST_LIMIT, type Category, type Currency } from "@/lib/shared/constants";
+import {
+  AVAILABLE_MODEL_IDS, DEFAULT_MODEL_ID, LIST_LIMIT, type Category, type Currency,
+} from "@/lib/shared/constants";
 import { compareSizes } from "@/lib/shared/format";
-import { err, ok, type Result } from "@/lib/shared/result";
+import { err, ok, type AiErrorCode, type Result } from "@/lib/shared/result";
 import { inventoryFilterSchema, salesPeriodSchema, slugSchema, uuidSchema, type InventoryFilter } from "@/lib/shared/schemas";
 import type {
-  AiProgress, Dashboard, ImageKind, Product, PublicCatalog, PublicProduct, Sale, SalesPage, SalesPeriod, Store,
+  AiJobStatus, AiProgress, Dashboard, ModelViews, OrderView, PaymentOffer, Product, PublicCatalog, PublicProduct,
+  Sale, SalesPage, SalesPeriod, Store,
 } from "@/lib/shared/types";
-import { readProgress } from "./ai/progress";
+import { paymentProvider } from "@/lib/payments";
+import { isRetryable, readProgress } from "./ai/progress";
 import { currentSeller, ownStore } from "./auth";
+import { aiLimits } from "./env";
 import { dbError, guard } from "./errors";
-import { KIND_ORDER, PRODUCT_SELECT, toProduct, type ProductRow } from "./products";
-import { createAnonClient } from "./supabase";
+import { isDemoSlug, readOrder } from "./orders";
+import { PRODUCT_SELECT, sortImages, toProduct, type ProductRow } from "./products";
+import { createAdminClient, createAnonClient } from "./supabase";
 
 export async function getSession(): Promise<{ userId: string; email: string; store: Store | null } | null> {
   const seller = await currentSeller();
@@ -67,6 +73,65 @@ export async function getAiProgress(productId: string): Promise<Result<AiProgres
   });
 }
 
+export async function getModelViews(productId: string): Promise<Result<ModelViews>> {
+  return guard("getModelViews", async () => {
+    const seller = await currentSeller();
+    if (!seller) return err("UNAUTHENTICATED");
+    if (!uuidSchema.safeParse(productId).success) return err("NOT_FOUND");
+    // One read with the seller's client: row level security proves ownership.
+    const { data, error } = await seller.db
+      .from("products")
+      .select(
+        "store_id, status, ai_jobs(id, step, attempt, status, input, is_mock, error_code), product_images(id, kind, model_id, is_mock)",
+      )
+      .eq("id", productId)
+      .maybeSingle();
+    if (error) return dbError("getModelViews", error);
+    if (!data) return err("NOT_FOUND");
+
+    const left = await createAdminClient().rpc("ai_quota_left", {
+      p_store_id: data.store_id,
+      p_step: "on_model",
+      p_limits: aiLimits({ demo: seller.isDemo }),
+    });
+    if (left.error) return dbError("getModelViews", left.error);
+
+    const modelOf = (job: (typeof data.ai_jobs)[number]) =>
+      (job.input as { modelId?: string }).modelId ?? DEFAULT_MODEL_ID;
+    const jobs = [...data.ai_jobs].sort((a, b) => b.attempt - a.attempt);
+    const main = jobs.find((j) => j.step === "on_model");
+    const mainId = main && modelOf(main) !== "none" ? modelOf(main) : null;
+    // The demo never touches a garment that is already out of draft.
+    const locked = seller.isDemo && data.status !== "draft";
+
+    return ok({
+      views: AVAILABLE_MODEL_IDS.map((modelId) => {
+        const view = jobs.find((j) => j.step === "model_view" && modelOf(j) === modelId);
+        // An extra view asked for because the main preview failed takes its place in the list.
+        const isMain = modelId === mainId && !view;
+        const job = isMain ? main : view;
+        const image = data.product_images.find((i) =>
+          isMain ? i.kind === "on_model" : i.kind === "model_view" && i.model_id === modelId,
+        );
+        const failed = job?.status === "failed";
+        const canRequest = !locked && (isMain ? failed && !image : !job);
+        return {
+          modelId,
+          status: (job?.status ?? "none") as "none" | AiJobStatus,
+          jobId: job?.id ?? null,
+          imageId: image?.id ?? null,
+          isMock: image?.is_mock ?? job?.is_mock ?? false,
+          errorCode: failed ? (job.error_code as AiErrorCode) : null,
+          canRetry: failed && !(locked && !isMain) && isRetryable(job.error_code),
+          isMain,
+          canRequest,
+        };
+      }),
+      leftToday: left.data,
+    });
+  });
+}
+
 const toSale = (sale: Sale): Sale => ({ ...sale, soldAt: new Date(sale.soldAt).toISOString() });
 
 type DashboardRow = Omit<Dashboard, "recentProducts"> & { recentProducts: ProductRow[] };
@@ -115,7 +180,7 @@ type CatalogRow = {
   store: { name: string; slug: string; whatsapp: string; currency: Currency };
   products: (Omit<PublicProduct, "category" | "images"> & {
     category: Category;
-    images: (PublicProduct["images"][number] & { kind: ImageKind })[];
+    images: PublicProduct["images"];
   })[];
 };
 
@@ -133,8 +198,36 @@ export async function getPublicCatalog(slug: string): Promise<Result<PublicCatal
         ...p,
         price: Number(p.price),
         sizes: [...p.sizes].sort((a, b) => compareSizes(a.size, b.size)),
-        images: [...p.images].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)),
+        images: sortImages(p.images),
       })),
     });
+  });
+}
+
+const NO_PAYMENTS: PaymentOffer = { offered: false, isSimulation: false };
+
+/** Whether the public catalogue of this store shows "Pay online". Only the demo store ever does. */
+export async function getPaymentOffer(slug: string): Promise<Result<PaymentOffer>> {
+  return guard("getPaymentOffer", async () => {
+    const parsed = slugSchema.safeParse(slug);
+    const provider = paymentProvider();
+    if (!parsed.success || !provider || !isDemoSlug(parsed.data)) return ok(NO_PAYMENTS);
+    const { data, error } = await createAnonClient().rpc("get_public_catalog", { p_slug: parsed.data });
+    if (error) return dbError("getPaymentOffer", error);
+    const currency = (data as unknown as CatalogRow | null)?.store.currency;
+    if (!currency || !provider.supports(currency) || !(await provider.ready())) return ok(NO_PAYMENTS);
+    return ok({ offered: true, isSimulation: provider.id === "mock" });
+  });
+}
+
+/**
+ * The order page, for anonymous buyers. paymentId is the provider's return parameter, used only as a hint.
+ * Confirms the payment with the provider if the notification has not arrived yet.
+ */
+export async function getOrder(slug: string, orderId: string, paymentId?: string): Promise<Result<OrderView>> {
+  return guard("getOrder", async () => {
+    const hint = paymentId && /^\d{1,30}$/.test(paymentId) ? paymentId : undefined;
+    const order = await readOrder(slug, orderId, hint);
+    return order ? ok(order) : err("NOT_FOUND");
   });
 }

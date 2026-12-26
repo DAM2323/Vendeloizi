@@ -11,7 +11,7 @@ const { en, es } = DICTIONARIES;
 function texts(node: unknown, path = ""): Map<string, string> {
   if (typeof node === "string") return new Map([[path, node]]);
   if (typeof node === "function") {
-    const args = path === "catalog.message" ? [{ store: "Aurora", product: "Polo", size: "M", price: "S/ 5.00" }] : ["7", "8", "9"];
+    const args = path.endsWith(".message") ? [{ store: "Aurora", order: "A1B2C3", product: "Polo", size: "M", price: "S/ 5.00" }] : ["7", "8", "9"];
     return new Map([[path, node(...args) as string]]);
   }
   return new Map(

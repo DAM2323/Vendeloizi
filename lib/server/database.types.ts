@@ -57,16 +57,54 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"product_images": {
+                },"orders": {
                   Row: {
-                    "created_at": string,"height": number,"id": string,"is_mock": boolean,"job_id": string | null,"kind": string,"mime_type": string,"product_id": string,"storage_path": string,"width": number
+                    "checkout_url": string | null,"created_at": string,"currency": string,"expires_at": string,"id": string,"name": string,"paid_at": string | null,"price": number,"product_id": string | null,"provider": string,"provider_payment_id": string | null,"refund_due": boolean,"sale_id": string | null,"size": string,"status": string,"store_id": string,"variant_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"height": number,"id"?: string,"is_mock"?: boolean,"job_id"?: string | null,"kind": string,"mime_type": string,"product_id": string,"storage_path": string,"width": number
+                    "checkout_url"?: string | null,"created_at"?: string,"currency": string,"expires_at": string,"id": string,"name": string,"paid_at"?: string | null,"price": number,"product_id"?: string | null,"provider": string,"provider_payment_id"?: string | null,"refund_due"?: boolean,"sale_id"?: string | null,"size": string,"status"?: string,"store_id": string,"variant_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"height"?: number,"id"?: string,"is_mock"?: boolean,"job_id"?: string | null,"kind"?: string,"mime_type"?: string,"product_id"?: string,"storage_path"?: string,"width"?: number
+                    "checkout_url"?: string | null,"created_at"?: string,"currency"?: string,"expires_at"?: string,"id"?: string,"name"?: string,"paid_at"?: string | null,"price"?: number,"product_id"?: string | null,"provider"?: string,"provider_payment_id"?: string | null,"refund_due"?: boolean,"sale_id"?: string | null,"size"?: string,"status"?: string,"store_id"?: string,"variant_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "product_variants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"product_images": {
+                  Row: {
+                    "created_at": string,"height": number,"id": string,"is_mock": boolean,"job_id": string | null,"kind": string,"mime_type": string,"model_id": string | null,"product_id": string,"storage_path": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"height": number,"id"?: string,"is_mock"?: boolean,"job_id"?: string | null,"kind": string,"mime_type": string,"model_id"?: string | null,"product_id": string,"storage_path": string,"width": number
+                  }
+                  Update: {
+                    "created_at"?: string,"height"?: number,"id"?: string,"is_mock"?: boolean,"job_id"?: string | null,"kind"?: string,"mime_type"?: string,"model_id"?: string | null,"product_id"?: string,"storage_path"?: string,"width"?: number
                   }
                   Relationships: [
                     {
@@ -125,14 +163,14 @@ isOneToOne: false
                   ]
                 },"sales": {
                   Row: {
-                    "id": string,"name": string,"price": number,"product_id": string | null,"size": string,"sold_at": string,"store_id": string,"variant_id": string | null
+                    "channel": string,"id": string,"name": string,"price": number,"product_id": string | null,"size": string,"sold_at": string,"store_id": string,"variant_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id": string,"name": string,"price": number,"product_id"?: string | null,"size": string,"sold_at"?: string,"store_id": string,"variant_id"?: string | null
+                    "channel"?: string,"id": string,"name": string,"price": number,"product_id"?: string | null,"size": string,"sold_at"?: string,"store_id": string,"variant_id"?: string | null
                   }
                   Update: {
-                    "id"?: string,"name"?: string,"price"?: number,"product_id"?: string | null,"size"?: string,"sold_at"?: string,"store_id"?: string,"variant_id"?: string | null
+                    "channel"?: string,"id"?: string,"name"?: string,"price"?: number,"product_id"?: string | null,"size"?: string,"sold_at"?: string,"store_id"?: string,"variant_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -178,6 +216,9 @@ isOneToOne: false
             "adjust_stock":
 { Args: { "p_delta": number,"p_variant_id": string }; Returns: number
                            },
+"ai_quota_left":
+{ Args: { "p_limits": Json,"p_step": string,"p_store_id": string }; Returns: number
+                           },
 "claim_ai_job":
 { Args: { "p_job_id": string,"p_lease_seconds"?: number }; Returns: {
               "attempt": number,
@@ -209,8 +250,14 @@ isOneToOne: false
 "complete_ai_job":
 { Args: { "p_image": Json,"p_is_mock": boolean,"p_job_id": string,"p_lock_token": string,"p_provider": string,"p_result": Json }; Returns: boolean
                            },
+"confirm_order":
+{ Args: { "p_order_id": string,"p_payment_id": string,"p_provider": string }; Returns: string
+                           },
 "consume_ai_quota":
 { Args: { "p_limits": Json,"p_step": string,"p_store_id": string }; Returns: boolean
+                           },
+"create_order":
+{ Args: { "p_order_id": string,"p_product_id": string,"p_provider": string,"p_size": string,"p_slug": string }; Returns: Json
                            },
 "create_product_draft":
 { Args: { "p_height": number,"p_limits": Json,"p_mime_type": string,"p_model_id": string,"p_product_id": string,"p_storage_path": string,"p_store_id": string,"p_width": number }; Returns: boolean
@@ -228,6 +275,18 @@ isOneToOne: false
                            },
 "list_sales":
 { Args: { "p_period": string }; Returns: Json
+                           },
+"mark_order_refunded":
+{ Args: { "p_order_id": string,"p_payment_id": string }; Returns: undefined
+                           },
+"reject_order":
+{ Args: { "p_order_id": string,"p_provider": string }; Returns: undefined
+                           },
+"request_model_view":
+{ Args: { "p_draft_only"?: boolean,"p_limits": Json,"p_model_id": string,"p_product_id": string }; Returns: string
+                           },
+"reserved_units":
+{ Args: { "p_except"?: string,"p_variant_id": string }; Returns: number
                            },
 "retry_ai_job":
 { Args: { "p_job_id": string,"p_limits": Json }; Returns: string

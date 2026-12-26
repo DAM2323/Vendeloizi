@@ -7,7 +7,7 @@ import {
   type OnModelProvider,
   type VisionProvider,
 } from "@/lib/ai/types";
-import { DEFAULT_MODEL_ID, MODEL_IDS, type ModelId } from "@/lib/shared/constants";
+import { AVAILABLE_MODEL_IDS, DEFAULT_MODEL_ID, type ModelId } from "@/lib/shared/constants";
 import { err, ok, type AiErrorCode, type Result } from "@/lib/shared/result";
 import { productSuggestionSchema, uuidSchema } from "@/lib/shared/schemas";
 import type { AiAdvance } from "@/lib/shared/types";
@@ -109,7 +109,10 @@ async function startOnModel(ctx: Ctx): Promise<number | null> {
   const input = ctx.job.input as { modelId?: string };
   // The database never queues this, but a garment must not leave the server after an opt-out.
   if (input.modelId === "none") return fail(ctx, "AI_NOT_CONFIGURED");
-  const modelId: ModelId = MODEL_IDS.find((m) => m === input.modelId) ?? DEFAULT_MODEL_ID;
+  // An extra view is exactly the model asked for; only an old main preview may fall back.
+  const known = AVAILABLE_MODEL_IDS.find((m) => m === input.modelId);
+  if (!known && ctx.job.step === "model_view") return fail(ctx, "AI_NOT_CONFIGURED");
+  const modelId: ModelId = known ?? DEFAULT_MODEL_ID;
   const provider = ctx.providers.onModel();
   const garment = await garmentImage(ctx);
   const title = await suggestedName(ctx);

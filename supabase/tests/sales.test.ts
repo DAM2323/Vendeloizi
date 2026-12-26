@@ -75,7 +75,8 @@ describe("selling a unit", () => {
     expect(await sell(alice, variantId, saleId)).toEqual({ ok: true, data: { quantity: 2 } });
     expect(await sell(alice, variantId, saleId)).toEqual({ ok: true, data: { quantity: 2 } });
     expect((await sales(alice)).sales).toEqual([
-      { id: saleId, productId, name: "Linen shirt", size: "M", price: 59.9, soldAt: expect.any(String), imageId },
+      { id: saleId, productId, name: "Linen shirt", size: "M", price: 59.9, soldAt: expect.any(String), imageId,
+        channel: "manual" },
     ]);
     expect(await stockOf(variantId)).toBe(2);
   });

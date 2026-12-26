@@ -1,5 +1,5 @@
 import "server-only";
-import { AI_STEPS, type AiStep } from "@/lib/shared/constants";
+import { AI_STEPS, DEFAULT_MODEL_ID, type AiStep } from "@/lib/shared/constants";
 import type { AiErrorCode } from "@/lib/shared/result";
 import { productSuggestionSchema } from "@/lib/shared/schemas";
 import type { AiJobStatus, AiProgress } from "@/lib/shared/types";
@@ -20,7 +20,7 @@ export async function readProgress(db: Db, productId: string): Promise<AiProgres
   const { data, error } = await db
     .from("products")
     .select(
-      "id, product_images(id, kind, is_mock, width, height), ai_jobs(id, step, attempt, status, is_mock, error_code, result)",
+      "id, product_images(id, kind, model_id, is_mock, width, height), ai_jobs(id, step, attempt, status, input, is_mock, error_code, result)",
     )
     .eq("id", productId)
     .maybeSingle();
@@ -32,6 +32,12 @@ export async function readProgress(db: Db, productId: string): Promise<AiProgres
     const step = job.step as AiStep;
     if (job.attempt > (latest.get(step)?.attempt ?? 0)) latest.set(step, job);
   }
+
+  // Once a model has its extra view, the failed main preview of that model is no longer retried.
+  const modelOf = (input: unknown) => (input as { modelId?: string } | null)?.modelId ?? DEFAULT_MODEL_ID;
+  const replaced = (job: (typeof data.ai_jobs)[number]) =>
+    job.step === "on_model" &&
+    data.ai_jobs.some((j) => j.step === "model_view" && modelOf(j.input) === modelOf(job.input));
 
   const suggest = latest.get("suggest");
   const parsed = suggest?.status === "succeeded" ? productSuggestionSchema.safeParse(suggest.result) : null;
@@ -49,7 +55,7 @@ export async function readProgress(db: Db, productId: string): Promise<AiProgres
           status: job.status as AiJobStatus,
           isMock: job.is_mock,
           errorCode: failed ? (job.error_code as AiErrorCode) : null,
-          canRetry: failed && isRetryable(job.error_code),
+          canRetry: failed && !replaced(job) && isRetryable(job.error_code),
         },
       ];
     }),

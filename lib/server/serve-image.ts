@@ -33,7 +33,7 @@ export async function serveImage(imageId: string, w: string | null): Promise<Res
   let bytes = await downloadImage(admin, image.storage_path);
   const width = w === "480" ? 480 : w === "960" ? 960 : null;
   // AI previews keep their exact bytes so the provenance label inside them survives.
-  if (width && image.kind !== "on_model") {
+  if (width && image.kind !== "on_model" && image.kind !== "model_view") {
     bytes = new Uint8Array(await sharp(bytes).resize({ width, withoutEnlargement: true }).toBuffer());
   }
   return new Response(new Uint8Array(bytes), {
