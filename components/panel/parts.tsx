@@ -173,3 +173,8 @@ export function PanelError({ title, text, error }: { title: string; text: string
     </main>
   );
 }
+
+/** A sale paid online. The others are the ones the seller marks. */
+export function OnlineTag({ className = "" }: { className?: string }) {
+  return <span className={`tag cut cut-green ${className}`}>{useT().pay.online}</span>;
+}

@@ -99,7 +99,7 @@ test.describe("in Spanish", () => {
     await page.getByLabel("Precio", { exact: true }).fill("89.90");
     await page.getByRole("button", { name: "M", exact: true }).click();
     await page.getByLabel("Unidades en talla M").fill("3");
-    await page.getByRole("switch", { name: "Vista con IA en mi catálogo" }).check({ force: true });
+    await page.getByRole("switch", { name: "Vistas con IA en mi catálogo" }).check({ force: true });
     await page.getByRole("button", { name: "Publicar", exact: true }).click();
     await page.waitForURL(/\?published=1$/);
     await expect(page.getByText("Publicada", { exact: true })).toBeVisible();

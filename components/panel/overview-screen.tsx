@@ -16,7 +16,7 @@ import { CameraIcon } from "@/components/ui/icons";
 import { findImage } from "@/components/ui/product-image";
 import { FirstSteps } from "./first-steps";
 import { WIDTH } from "./panel-frame";
-import { Figure, PanelTitle, SizeChips, sizeOf, StatusTag, Thumb, useFocusAfter } from "./parts";
+import { Figure, OnlineTag, PanelTitle, SizeChips, sizeOf, StatusTag, Thumb, useFocusAfter } from "./parts";
 import { SalesChart } from "./sales-chart";
 import { useShare } from "./use-share";
 
@@ -105,6 +105,7 @@ export function OverviewScreen({
               <p className="min-w-0 leading-snug [overflow-wrap:anywhere]">
                 <strong className="block">{sizeOf(t, sale.name, sale.size)}</strong>
                 <span className="text-base text-soft">{saleTime(t, sale.soldAt, lastDay)}</span>
+                {sale.channel === "online" ? <OnlineTag className="ml-2" /> : null}
               </p>
               <strong className="shrink-0">{money(sale.price)}</strong>
             </li>

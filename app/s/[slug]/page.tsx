@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CatalogScreen } from "@/components/catalog/catalog-screen";
+import { MODEL_COOKIE, pickModel } from "@/components/catalog/models";
+import { createOrder } from "@/lib/server/actions/orders";
 import { getPrefs } from "@/lib/server/i18n";
-import { getPublicCatalog } from "@/lib/server/queries";
+import { getPaymentOffer, getPublicCatalog } from "@/lib/server/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +20,17 @@ export async function generateMetadata({ params }: PageProps<"/s/[slug]">): Prom
 }
 
 export default async function Page({ params }: PageProps<"/s/[slug]">) {
-  const result = await loadCatalog((await params).slug);
+  const { slug } = await params;
+  const [result, offer, jar] = await Promise.all([loadCatalog(slug), getPaymentOffer(slug), cookies()]);
   if (!result.ok) {
     if (result.error.code === "NOT_FOUND") notFound();
     throw new Error(`Catalog could not be loaded: ${result.error.code}`);
   }
-  return <CatalogScreen catalog={result.data} />;
+  return (
+    <CatalogScreen
+      catalog={result.data}
+      initialModel={pickModel(jar.get(MODEL_COOKIE)?.value)}
+      createOrder={offer.ok && offer.data.offered ? createOrder : null}
+    />
+  );
 }

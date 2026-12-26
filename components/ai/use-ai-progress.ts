@@ -8,18 +8,20 @@ import { run } from "@/components/ui/client";
 export type AdvanceJob = (jobId: string, signal: AbortSignal) => Promise<Result<AiAdvance>>;
 export type RetryJob = (jobId: string) => Promise<Result<{ jobId: string }>>;
 
-const NETWORK_WAIT_MS = 3000;
-export const isActive = (job: AiJobView) => job.status !== "succeeded" && job.status !== "failed";
+export const NETWORK_WAIT_MS = 3000;
+export const isActive = (job: Pick<AiJobView, "status">) => job.status !== "succeeded" && job.status !== "failed";
 
-const advanceOverHttp: AdvanceJob = async (jobId, signal) => {
+export const advanceOverHttp: AdvanceJob = async (jobId, signal) => {
   const response = await fetch(`/api/ai/jobs/${jobId}/advance`, { method: "POST", signal });
   return (await response.json()) as Result<AiAdvance>;
 };
 
 function mergeImages(previous: ProductImage[], incoming: ProductImage[]): ProductImage[] {
-  const byKind = new Map(previous.map((image) => [image.kind, image]));
-  for (const image of incoming) byKind.set(image.kind, image);
-  return [...byKind.values()];
+  // One image per kind, except the extra previews: one per model.
+  const slot = (image: ProductImage) => (image.kind === "model_view" ? `model_view ${image.modelId}` : image.kind);
+  const bySlot = new Map(previous.map((image) => [slot(image), image]));
+  for (const image of incoming) bySlot.set(slot(image), image);
+  return [...bySlot.values()];
 }
 
 /** Several loops answer in any order: a finished job never goes back to unfinished. */
@@ -31,7 +33,7 @@ function mergeJobs(previous: AiJobView[], incoming: AiJobView[]): AiJobView[] {
   });
 }
 
-const wait = (ms: number, signal: AbortSignal) =>
+export const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });

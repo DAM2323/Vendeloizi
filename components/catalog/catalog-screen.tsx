@@ -1,26 +1,44 @@
 "use client";
 
 import { useState } from "react";
-import { CATEGORY_CODES, type Category } from "@/lib/shared/constants";
+import { CATEGORY_CODES, type Category, type ModelId } from "@/lib/shared/constants";
 import type { PublicCatalog } from "@/lib/shared/types";
+import { garmentAnchor } from "@/components/order/attempt";
+import type { CreateOrder } from "@/components/order/use-pay";
 import { useT } from "@/components/ui/i18n";
 import { Logo } from "@/components/ui/logo";
-import { Prefs } from "@/components/ui/prefs";
+import { Prefs, remember } from "@/components/ui/prefs";
 import { CatalogCard } from "./catalog-card";
+import { catalogModels, MODEL_COOKIE, viewFor } from "./models";
+import { SeeItOn } from "./see-it-on";
 
 export function CatalogScreen({
   catalog,
   initialCategory = null,
+  initialModel = null,
+  createOrder = null,
 }: {
   catalog: PublicCatalog;
   initialCategory?: Category | null;
+  /** What this device chose before. It may be a model that this store does not have. */
+  initialModel?: ModelId | null;
+  /** Only in the store that offers online payment. */
+  createOrder?: CreateOrder | null;
 }) {
   const t = useT();
   const { store, products } = catalog;
   const [category, setCategory] = useState<Category | null>(initialCategory);
+  const [wanted, setWanted] = useState<ModelId | null>(initialModel);
+  const models = catalogModels(products);
+  const model = wanted && models.includes(wanted) ? wanted : null;
   const categories = CATEGORY_CODES.filter((code) => products.some((product) => product.category === code));
   const shown = category ? products.filter((product) => product.category === category) : products;
   const showFilters = categories.length > 1 || category !== null;
+
+  function choose(next: ModelId | null) {
+    setWanted(next);
+    remember(MODEL_COOKIE, next);
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -28,11 +46,20 @@ export function CatalogScreen({
         <div className="mx-auto max-w-6xl px-4 pt-5 pb-2 md:pt-9 md:pb-6">
           <h1 className="sign text-4xl [overflow-wrap:anywhere] md:text-6xl">{store.name}</h1>
           <div className="mt-1.5 flex min-h-12 items-center justify-between gap-3">
-            <p>{products.length > 0 ? t.catalog.intro : ""}</p>
+            <p>{products.length === 0 ? "" : createOrder ? t.catalog.introPay : t.catalog.intro}</p>
             <Prefs className="-mr-3" />
           </div>
         </div>
       </header>
+      {models.length > 0 ? (
+        <SeeItOn
+          models={models}
+          chosen={model}
+          onChoose={choose}
+          count={shown.filter((product) => viewFor(product, model)).length}
+          total={shown.length}
+        />
+      ) : null}
       {showFilters ? (
         <section aria-label={t.catalog.filter} className="sticky top-0 z-10 border-b-2 border-ink bg-paper">
           <div className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -73,8 +100,8 @@ export function CatalogScreen({
         ) : (
           <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((product, index) => (
-              <li key={product.id} className="min-w-0">
-                <CatalogCard product={product} store={store} eager={index < 2} />
+              <li key={product.id} id={garmentAnchor(product.id)} className="min-w-0">
+                <CatalogCard product={product} store={store} model={model} createOrder={createOrder} eager={index < 2} />
               </li>
             ))}
           </ul>

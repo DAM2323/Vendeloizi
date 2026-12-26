@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ONE_SIZE } from "@/lib/shared/constants";
+import { ONE_SIZE, type ModelId } from "@/lib/shared/constants";
+import { errorText } from "@/lib/shared/i18n";
 import type { ProductImage, PublicCatalog, PublicProduct } from "@/lib/shared/types";
 import { whatsappUrl } from "@/lib/shared/whatsapp";
 import { Dialog } from "@/components/ui/dialog";
@@ -9,6 +10,8 @@ import { useT } from "@/components/ui/i18n";
 import { ChatIcon } from "@/components/ui/icons";
 import { Price } from "@/components/ui/price";
 import { findImage, imageLabel, ProductImg } from "@/components/ui/product-image";
+import { usePay, type CreateOrder } from "@/components/order/use-pay";
+import { viewFor } from "./models";
 
 function Picture({
   image,
@@ -56,21 +59,30 @@ function Picture({
 export function CatalogCard({
   product,
   store,
+  model,
+  createOrder,
   eager,
 }: {
   product: PublicProduct;
   store: PublicCatalog["store"];
+  /** Who the customer wants to see the clothes on. Without a preview on that model, the card shows the real photo. */
+  model: ModelId | null;
+  /** Only in the store that offers online payment. */
+  createOrder: CreateOrder | null;
   eager: boolean;
 }) {
   const t = useT();
   const available = product.sizes.filter((size) => size.available);
-  const [size, setSize] = useState<string | null>(available.length === 1 ? available[0].size : null);
+  const [picked, setSize] = useState<string | null>(available.length === 1 ? available[0].size : null);
+  // A size can sell out while this page is open.
+  const size = available.some((item) => item.size === picked) ? picked : null;
+  const { pay, paying, error, clearError } = usePay(store.slug, product.id, createOrder);
   const [missing, setMissing] = useState(false);
   const [zoom, setZoom] = useState(false);
   const sizes = useRef<HTMLFieldSetElement>(null);
   const original = findImage(product.images, "original");
   const cutout = findImage(product.images, "cutout");
-  const onModel = findImage(product.images, "on_model");
+  const onModel = viewFor(product, model);
   // The clean background is the cover when the seller turned it on; the AI preview never is.
   const pair = (onModel ? [original, onModel] : [cutout, original]).filter((image) => image !== undefined);
   const open = () => setZoom(true);
@@ -87,7 +99,11 @@ export function CatalogCard({
         t,
       )
     : undefined;
-  const orderClass = "btn btn-green w-full";
+  const askSize = () => {
+    setMissing(true);
+    sizes.current?.querySelector<HTMLInputElement>("input:enabled")?.focus();
+  };
+  const orderClass = `btn w-full ${createOrder ? "btn-line" : "btn-green"}`;
   const orderLabel = (
     <>
       <ChatIcon />
@@ -104,12 +120,13 @@ export function CatalogCard({
         <div className={pair.length > 1 ? "grid grid-cols-2 gap-1.5" : ""}>
           {pair.map((image) => (
             <Picture
-              key={image.id}
+              // Not the id: the old preview stays on screen until the one on the new model has loaded.
+              key={image === onModel ? "view" : image.kind}
               image={image}
               name={product.name}
               eager={eager}
               onOpen={open}
-              tagged={pair.length > 1}
+              tagged={pair.length > 1 || model !== null}
               className={pair.length > 1 ? "aspect-[3/4]" : "aspect-[4/5]"}
             />
           ))}
@@ -145,6 +162,7 @@ export function CatalogCard({
                 onChange={() => {
                   setSize(item.size);
                   setMissing(false);
+                  clearError();
                 }}
               />
               <span
@@ -168,6 +186,24 @@ export function CatalogCard({
       </fieldset>
 
       <div className="mt-auto pt-4">
+        <div role="alert">{error ? <p className="mb-3 font-bold text-danger">{errorText(t, error)}</p> : null}</div>
+        {createOrder && available.length > 0 ? (
+          <div className="mb-3">
+            <button
+              type="button"
+              className="btn w-full"
+              aria-disabled={paying}
+              aria-describedby={`${product.id}-test`}
+              onClick={() => (size ? pay(size) : askSize())}
+            >
+              {paying ? t.pay.paying : t.pay.pay}
+              <span className="sr-only">: {product.name}</span>
+            </button>
+            <p id={`${product.id}-test`} className="mt-1.5 text-base font-bold">
+              {t.pay.test}
+            </p>
+          </div>
+        ) : null}
         {available.length === 0 ? (
           <p className="sign cut cut-orange grid min-h-[3.75rem] place-items-center text-[1.375rem]">{t.common.soldOut}</p>
         ) : orderHref ? (
@@ -176,14 +212,7 @@ export function CatalogCard({
             <span className="sr-only">: {product.name}</span>
           </a>
         ) : (
-          <button
-            type="button"
-            className={orderClass}
-            onClick={() => {
-              setMissing(true);
-              sizes.current?.querySelector<HTMLInputElement>("input:enabled")?.focus();
-            }}
-          >
+          <button type="button" className={orderClass} onClick={askSize}>
             {orderLabel}
             <span className="sr-only">: {product.name}</span>
           </button>

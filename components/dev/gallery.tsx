@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { MODEL_IDS } from "@/lib/shared/constants";
 import { MESSAGES } from "@/lib/shared/messages";
-import type { AiProgress, Product } from "@/lib/shared/types";
+import type { AiProgress, ModelViews, Product } from "@/lib/shared/types";
 import { ProcessingScreen } from "@/components/ai/processing-screen";
 import { AuthScreen } from "@/components/auth/auth-screen";
 import { CaptureScreen, type CaptureState } from "@/components/capture/capture-screen";
@@ -12,6 +13,8 @@ import { StoreNotFound } from "@/components/catalog/store-not-found";
 import { InventoryScreen } from "@/components/inventory/inventory-screen";
 import { LandingScreen } from "@/components/landing/landing-screen";
 import type { StockActions } from "@/components/inventory/use-stock";
+import { OrderNotFound } from "@/components/order/order-not-found";
+import { OrderScreen } from "@/components/order/order-screen";
 import { InventoryError, OverviewError, SalesError } from "@/components/panel/errors";
 import { OverviewScreen } from "@/components/panel/overview-screen";
 import { PanelFrame } from "@/components/panel/panel-frame";
@@ -22,6 +25,7 @@ import { ProductNotFound } from "@/components/product/product-not-found";
 import { ReviewScreen } from "@/components/product/review-screen";
 import { SettingsScreen } from "@/components/store/settings-screen";
 import { OnboardingScreen } from "@/components/store/onboarding-screen";
+import { ModelSourceContext } from "@/components/ui/model-picker";
 import { ImageSourceContext } from "@/components/ui/product-image";
 import * as f from "./fixtures";
 
@@ -119,6 +123,8 @@ const detail = (product: Product, change: Partial<Parameters<typeof DetailScreen
   <DetailScreen
     product={product}
     progress={f.allDone}
+    modelViews={null}
+    requestModelView={f.reject("AI_LIMIT_REACHED")}
     store={f.store}
     saveProduct={f.reject("INTERNAL")}
     setProductStatus={f.reject("INTERNAL")}
@@ -130,6 +136,40 @@ const detail = (product: Product, change: Partial<Parameters<typeof DetailScreen
     {...change}
   />,
 );
+const order = (change: Parameters<typeof f.order>[0]) => (
+  <OrderScreen initial={f.order(change)} now={f.NOW} refreshOrder={f.never} confirmMockOrder={f.reject("INTERNAL")} />
+);
+function LiveOrder() {
+  return (
+    <OrderScreen
+      initial={f.order()}
+      now={f.NOW}
+      refreshOrder={f.never}
+      confirmMockOrder={async ({ outcome }) => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return { ok: true, data: f.order({ status: outcome === "approve" ? "paid" : "rejected", checkoutUrl: null }) };
+      }}
+    />
+  );
+}
+/** Answers like the server: accepts a request, works for a while and then has the preview. */
+function LiveModels({ start, showOnModel }: { start: ModelViews; showOnModel: boolean }) {
+  const [views, setViews] = useState(start);
+  const set = (modelId: string, change: Partial<ModelViews["views"][number]>, spend = 0) =>
+    setViews((now) => ({
+      leftToday: now.leftToday - spend,
+      views: now.views.map((view) => (view.modelId === modelId ? { ...view, ...change } : view)),
+    }));
+  return detail(f.product("d1", { showOnModel }), {
+    modelViews: views,
+    requestModelView: async ({ modelId }) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      set(modelId, { status: "running", jobId: `job-${modelId}`, canRequest: false }, 1);
+      setTimeout(() => set(modelId, f.viewDone(modelId)), 2500);
+      return { ok: true, data: { jobId: `job-${modelId}` } };
+    },
+  });
+}
 const settings = (change: Partial<Parameters<typeof SettingsScreen>[0]> = {}) => panel("/app/settings",
   <SettingsScreen
     store={f.store}
@@ -233,6 +273,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   "settings-saving": () => settings({ initialPending: true }),
   "settings-demo": () => settings({ isDemo: true }),
   capture: () => capture({ step: "idle" }),
+  "capture-models-6": () => <CaptureScreen upload={f.never} models={MODEL_IDS} />,
   "capture-denied": () => capture({ step: "idle" }, null, true),
   "capture-too-heavy": () => capture({ step: "idle", problem: "too_heavy" }),
   "capture-invalid": () => capture({ step: "idle", problem: "unreadable" }),
@@ -303,16 +344,91 @@ const SCREENS: Record<string, () => ReactNode> = {
   "detail-delete": () => detail(f.product("d1"), { initialDialog: "delete" }),
   "detail-saving": () => detail(f.product("d1"), { initialPending: true }),
   "detail-error": () => detail(f.product("d1"), { initialError: f.appError("INTERNAL") }),
+  "detail-models-2": () => <LiveModels start={f.modelViews(2)} showOnModel />,
+  "detail-models-6": () => (
+    <LiveModels
+      start={f.modelViews(6, { menswear: f.viewDone("menswear"), woman_senior: f.viewDone("woman_senior") })}
+      showOnModel
+    />
+  ),
+  "detail-models-off": () => (
+    <LiveModels start={f.modelViews(6, { menswear: f.viewDone("menswear") })} showOnModel={false} />
+  ),
+  "detail-models-making": () =>
+    detail(f.product("d1", { showOnModel: true }), {
+      modelViews: f.modelViews(6, {
+        menswear: f.viewDone("menswear"),
+        woman_curvy: { status: "waiting", jobId: "job-woman_curvy", canRequest: false },
+      }),
+    }),
+  "detail-models-failed": () =>
+    detail(f.product("d1", { showOnModel: true }), {
+      modelViews: f.modelViews(6, {
+        menswear: f.viewFailed("AI_PROVIDER_FAILED", true),
+        woman_curvy: f.viewFailed("AI_GARMENT_REJECTED", false),
+      }),
+    }),
+  "detail-models-main-failed": () =>
+    detail(f.product("d1", { showOnModel: true }), {
+      progress: f.progress([f.job("on_model", "failed", "AI_LIMIT_REACHED")]),
+      modelViews: f.modelViews(2, {
+        womenswear: { status: "failed", jobId: "job-on_model", imageId: null, errorCode: "AI_LIMIT_REACHED", canRequest: true },
+      }),
+    }),
+  "detail-models-none-left": () => detail(f.product("d1", { showOnModel: true }), { modelViews: f.modelViews(6, {}, 0) }),
+  "detail-models-mock": () =>
+    detail(f.product("d1", { showOnModel: true }), {
+      progress: f.allMock,
+      modelViews: f.modelViews(2, { menswear: { ...f.viewDone("menswear"), isMock: true } }),
+    }),
+  "detail-models-demo": () =>
+    detail(f.product("d1", { showOnModel: true }), {
+      isDemo: true,
+      modelViews: f.modelViews(6, { menswear: f.viewDone("menswear") }),
+    }),
   "detail-not-found": () => panel("/app/products/d1", <ProductNotFound />),
   catalog: () => <CatalogScreen catalog={f.catalog} />,
+  "catalog-models-2": () => <CatalogScreen catalog={f.modelCatalog(2)} initialModel="menswear" />,
+  "catalog-models-2-any": () => <CatalogScreen catalog={f.modelCatalog(2)} />,
+  "catalog-models-6": () => <CatalogScreen catalog={f.modelCatalog(6)} initialModel="woman_curvy" />,
+  "catalog-models-6-last": () => <CatalogScreen catalog={f.modelCatalog(6)} initialModel="woman_deep" />,
   "catalog-empty": () => <CatalogScreen catalog={{ store: f.store, products: [] }} />,
   "catalog-no-results": () => <CatalogScreen catalog={f.catalog} initialCategory="skirt" />,
+  "catalog-pay": () => <CatalogScreen catalog={f.catalog} createOrder={f.reject("UNIT_RESERVED")} />,
+  "catalog-pay-models": () => (
+    <CatalogScreen catalog={f.modelCatalog(6)} initialModel="woman_senior" createOrder={f.reject("PAYMENT_PROVIDER_FAILED")} />
+  ),
+  "catalog-pay-working": () => <CatalogScreen catalog={f.catalog} createOrder={f.never} />,
+  "order-simulated": () => <LiveOrder />,
+  "order-pending": () => order({ isSimulation: false }),
+  "order-last-minute": () => order({ isSimulation: false, expiresAt: new Date(f.NOW + 45_000).toISOString() }),
+  "order-time-up": () => order({ expiresAt: new Date(f.NOW).toISOString() }),
+  "order-paid": () => order({ status: "paid", checkoutUrl: null }),
+  "order-paid-long": () =>
+    order({
+      status: "paid",
+      productName: "Dotted midi dress with a very long name",
+      size: "ONE SIZE",
+      price: 12345.5,
+      imageId: null,
+    }),
+  "order-rejected": () => order({ status: "rejected", checkoutUrl: null }),
+  "order-expired": () => order({ status: "expired", checkoutUrl: null }),
+  "order-refunding": () => order({ status: "expired", refundPending: true, checkoutUrl: null }),
+  "order-refunded": () => order({ status: "refunded", checkoutUrl: null }),
+  "order-not-found": () => <OrderNotFound />,
   "catalog-not-found": () => <StoreNotFound />,
 };
 
 export function Gallery({ screen }: { screen: string | null }) {
   const render = screen && Object.hasOwn(SCREENS, screen) ? SCREENS[screen] : null;
-  if (render) return <ImageSourceContext value={f.drawingUrl}>{render()}</ImageSourceContext>;
+  if (render) {
+    return (
+      <ImageSourceContext value={f.drawingUrl}>
+        <ModelSourceContext value={f.modelDrawing}>{render()}</ModelSourceContext>
+      </ImageSourceContext>
+    );
+  }
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="sign text-3xl">Screens</h1>

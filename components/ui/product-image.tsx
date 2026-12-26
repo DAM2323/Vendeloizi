@@ -3,21 +3,26 @@
 import { createContext, useContext } from "react";
 import type { Dict } from "@/lib/shared/i18n";
 import { imageUrl } from "@/lib/shared/format";
+import { describeModel } from "@/lib/shared/i18n/models";
 import type { ProductImage } from "@/lib/shared/types";
 import { useT } from "./i18n";
 
 /** The development gallery swaps this to show drawings instead of stored images. */
 export const ImageSourceContext = createContext<typeof imageUrl>(imageUrl);
 
+/** The preview made at upload and the extra ones, on other models, are the same thing to a reader. */
+export const isOnModel = (image: ProductImage) => image.kind === "on_model" || image.kind === "model_view";
+
 export function imageLabel(t: Dict, image: ProductImage): string {
   if (image.isMock) return t.images.mock;
-  if (image.kind === "on_model") return t.images.onModel;
+  if (isOnModel(image)) return t.images.onModel;
   return image.kind === "cutout" ? t.images.cutout : t.images.original;
 }
 
 export function imageAlt(t: Dict, image: ProductImage, name: string): string {
-  if (image.kind === "on_model") {
-    return image.isMock ? t.images.onModelMockAlt(name) : t.images.onModelAlt(name);
+  if (isOnModel(image)) {
+    const model = image.modelId ? describeModel(t, image.modelId) : null;
+    return image.isMock ? t.images.onModelMockAlt(name, model) : t.images.onModelAlt(name, model);
   }
   if (image.kind === "cutout") {
     return image.isMock ? t.images.cutoutMockAlt(name) : t.images.cutoutAlt(name);
@@ -51,7 +56,7 @@ export function ProductImg({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={source(image.id, image.kind === "on_model" ? undefined : size)}
+      src={source(image.id, isOnModel(image) ? undefined : size)}
       alt={imageAlt(t, image, name)}
       width={image.width}
       height={image.height}

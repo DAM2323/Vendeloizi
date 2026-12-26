@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { MAX_QUANTITY, ONE_SIZE, type ProductStatus } from "@/lib/shared/constants";
 import type { AppError, Result } from "@/lib/shared/result";
 import type { SetStatusInput } from "@/lib/shared/schemas";
-import type { AiProgress, Product, Store, Variant } from "@/lib/shared/types";
+import type { AiProgress, ModelViews, Product, Store, Variant } from "@/lib/shared/types";
 import { useAiProgress, type AdvanceJob, type RetryJob } from "@/components/ai/use-ai-progress";
 import { RestockDialog } from "@/components/inventory/stock-dialogs";
 import { StockToast } from "@/components/inventory/stock-toast";
@@ -18,15 +18,19 @@ import { FormError } from "@/components/ui/field";
 import { useT } from "@/components/ui/i18n";
 import { PageHeader } from "@/components/ui/page-header";
 import { Price } from "@/components/ui/price";
+import { findImage } from "@/components/ui/product-image";
 import { DeleteDialog } from "./delete-dialog";
+import { hasModelViews, ModelViewsSection } from "./model-views";
 import { ProductFields } from "./product-fields";
 import { ProductImages } from "./product-images";
 import type { SaveProduct } from "./review-screen";
+import { useModelViews, type RequestModelView } from "./use-model-views";
 import { useProductDraft } from "./use-product-draft";
 
 export function DetailScreen({
   product,
   progress: initialProgress,
+  modelViews,
   store,
   isDemo = false,
   justPublished = false,
@@ -35,6 +39,7 @@ export function DetailScreen({
   stockActions,
   deleteProduct,
   logOut,
+  requestModelView,
   retry,
   advance,
   initialDialog = null,
@@ -43,6 +48,8 @@ export function DetailScreen({
 }: {
   product: Product;
   progress: AiProgress;
+  /** null: they could not be loaded. The page works without them. */
+  modelViews: ModelViews | null;
   store: Store;
   /** The server refuses edits to published garments in the shared demo, so they are not offered. */
   isDemo?: boolean;
@@ -52,6 +59,7 @@ export function DetailScreen({
   stockActions: StockActions;
   deleteProduct: (productId: string) => Promise<Result<null>>;
   logOut: () => Promise<Result<null>>;
+  requestModelView: RequestModelView;
   retry: RetryJob;
   advance?: AdvanceJob;
   initialDialog?: "delete" | null;
@@ -67,6 +75,16 @@ export function DetailScreen({
   const [saved, setSaved] = useState(false);
   const ai = useAiProgress(initialProgress, { retry, advance });
   const draft = useProductDraft(product, null);
+  const models = useModelViews({
+    productId: product.id,
+    loaded: modelViews,
+    request: requestModelView,
+    retry,
+    advance,
+    refresh: () => router.refresh(),
+    onLoggedOut: () => router.replace("/login"),
+  });
+  const showModels = modelViews !== null && hasModelViews(models.views, isDemo);
   const stock = useStock({
     source: product,
     actions: stockActions,
@@ -213,11 +231,24 @@ export function DetailScreen({
                 progress={ai.progress}
                 draft={draft}
                 readOnly={isDemo}
+                ownsPreviewSwitch={!showModels}
                 retryJob={ai.retryJob}
                 retrying={ai.retrying}
                 retryError={ai.retryError}
               />
             </section>
+            {showModels ? (
+              <ModelViewsSection
+                loaded={modelViews}
+                state={models}
+                images={product.images}
+                name={name}
+                main={findImage(ai.progress.images, "on_model")}
+                draft={draft}
+                savedOn={product.showOnModel}
+                readOnly={isDemo}
+              />
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-9">

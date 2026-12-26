@@ -69,8 +69,9 @@ export class StockQueue {
         entry.queue = [];
         this.handlers().onLoggedOut();
       } else {
-        if (result.error.code === "OUT_OF_STOCK") {
-          entry.base = 0;
+        const reserved = result.error.code === "UNIT_RESERVED"; // held by a customer who is paying online
+        if (reserved || result.error.code === "OUT_OF_STOCK") {
+          if (!reserved) entry.base = 0;
           // The undo of a sale that never happened must not be sent. Earlier sales can still be undone.
           const never = new Set([change, ...entry.queue].flatMap((c) => (c.kind === "sell" ? [c.saleId] : [])));
           entry.queue = entry.queue.filter((c) => c.kind === "add" || (c.kind === "undo" && !never.has(c.saleId)));

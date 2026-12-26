@@ -8,9 +8,10 @@ import { useLang, useT } from "./i18n";
 
 const YEAR = 60 * 60 * 24 * 365;
 
-function remember(name: string, value: string) {
+/** Keeps a choice on this device, where the server can read it before the first paint. */
+export function remember(name: string, value: string | null) {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
-  document.cookie = `${name}=${value}; path=/; max-age=${YEAR}; samesite=lax${secure}`;
+  document.cookie = `${name}=${value ?? ""}; path=/; max-age=${value ? YEAR : 0}; samesite=lax${secure}`;
 }
 
 function switchTheme() {

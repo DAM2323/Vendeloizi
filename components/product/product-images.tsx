@@ -7,6 +7,7 @@ import type { AiJobView, AiProgress, ProductImage } from "@/lib/shared/types";
 import { isActive } from "@/components/ai/use-ai-progress";
 import { useT } from "@/components/ui/i18n";
 import { findImage, imageLabel, ProductImg } from "@/components/ui/product-image";
+import { Toggle } from "@/components/ui/toggle";
 import type { ProductDraft } from "./use-product-draft";
 
 function Frame({ image, name, tag }: { image: ProductImage; name: string; tag: ReactNode }) {
@@ -65,30 +66,12 @@ function PreviewSlot({
   );
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 border-t-2 border-ink font-bold">
-      {label}
-      <input
-        type="checkbox"
-        role="switch"
-        className="peer sr-only"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <span
-        aria-hidden="true"
-        className="relative h-8 w-14 shrink-0 rounded-control border-2 border-ink bg-paper transition-colors peer-checked:bg-tarp peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink after:absolute after:inset-y-0.5 after:left-0.5 after:w-6 after:bg-ink after:transition-transform peer-checked:after:translate-x-6 peer-checked:after:bg-chalk motion-reduce:after:transition-none"
-      />
-    </label>
-  );
-}
-
 /** The real photo and the AI preview, always side by side, plus what the public store may show. */
 export function ProductImages({
   progress,
   draft,
   readOnly = false,
+  ownsPreviewSwitch = true,
   retryJob,
   retrying,
   retryError,
@@ -96,6 +79,8 @@ export function ProductImages({
   progress: AiProgress;
   draft: ProductDraft;
   readOnly?: boolean;
+  /** false: the section with the other models has the switch, so there is only one on the page. */
+  ownsPreviewSwitch?: boolean;
   retryJob: (job: AiJobView) => void;
   retrying: string | null;
   retryError: AppError | null;
@@ -106,6 +91,7 @@ export function ProductImages({
   const original = findImage(progress.images, "original");
   const onModel = findImage(progress.images, "on_model");
   const cutout = findImage(progress.images, "cutout");
+  const previewSwitch = ownsPreviewSwitch && onModel !== undefined;
   const job = progress.jobs.find((item) => item.step === "on_model");
   return (
     <div>
@@ -125,9 +111,9 @@ export function ProductImages({
       {onModel ? (
         <p className="mt-2 text-base text-soft">{t.common.fitNote}</p>
       ) : null}
-      {!readOnly && (onModel || cutout) ? (
+      {!readOnly && (previewSwitch || cutout) ? (
         <div className="mt-3 border-b-2 border-ink">
-          {onModel ? (
+          {previewSwitch ? (
             <Toggle
               label={t.images.showOnModel}
               checked={values.showOnModel}

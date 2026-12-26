@@ -53,6 +53,11 @@ export function PrivacyScreen() {
           <p>{p.onModel.skip}</p>
           <p>{p.onModel.models}</p>
         </Part>
+        <Part title={p.payments.title}>
+          <p>{p.payments.text}</p>
+          <p>{p.payments.provider}</p>
+          <p>{p.payments.device}</p>
+        </Part>
         <Part title={p.suggestions.title}>
           <p>{p.suggestions.text}</p>
         </Part>

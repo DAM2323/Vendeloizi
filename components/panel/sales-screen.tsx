@@ -15,7 +15,7 @@ import { needsLogin, run } from "@/components/ui/client";
 import { Dialog } from "@/components/ui/dialog";
 import { useT } from "@/components/ui/i18n";
 import { WIDTH } from "./panel-frame";
-import { Figure, PanelTitle, sizeOf, Thumb, useFocusAfter } from "./parts";
+import { Figure, OnlineTag, PanelTitle, sizeOf, Thumb, useFocusAfter } from "./parts";
 
 const PERIODS: SalesPeriod[] = ["today", "7d", "30d"];
 // The server allows 10 minutes. A little less, so that the button never leads to a refusal.
@@ -77,7 +77,9 @@ export function SalesScreen({
   const money = (amount: number) => formatPrice(amount, store.currency);
   // From the list, so only when it holds every sale of the period.
   const best = truncated ? null : bestSeller(sales);
-  const canUndo = (sale: Sale) => !isDemo || now - Date.parse(sale.soldAt) < DEMO_UNDO_MS;
+  // A sale paid online is undone with a refund, never from this list.
+  const canUndo = (sale: Sale) =>
+    sale.channel !== "online" && (!isDemo || now - Date.parse(sale.soldAt) < DEMO_UNDO_MS);
 
   async function undo(sale: Sale) {
     if (pending) return;
@@ -188,6 +190,7 @@ export function SalesScreen({
                       ) : (
                         <strong className="flex min-h-12 items-center">{sale.name}</strong>
                       )}
+                      {sale.channel === "online" ? <OnlineTag /> : null}
                       <span className="block text-base leading-snug text-soft md:hidden">
                         {size}. {time}
                       </span>
@@ -217,7 +220,13 @@ export function SalesScreen({
               })}
             </tbody>
           </table>
-          <p className="mt-4 text-soft">{truncated ? t.sales.truncated : t.sales.note}</p>
+          <p className="mt-4 text-soft">
+            {truncated
+              ? t.sales.truncated
+              : sales.some((sale) => sale.channel === "online")
+                ? t.sales.noteOnline
+                : t.sales.note}
+          </p>
         </>
       )}
 

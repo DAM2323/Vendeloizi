@@ -42,6 +42,10 @@ const aiEnv = {
   MOCK_AI_LATENCY_MS: "800",
   MOCK_AI_FAIL: "",
   DEMO_STORE_SLUG: process.env.DEMO_STORE_SLUG,
+  // The simulated payment, never the real service.
+  PAYMENTS_PROVIDER: "mock",
+  MERCADOPAGO_ACCESS_TOKEN: "",
+  MERCADOPAGO_WEBHOOK_SECRET: "",
   // Shared local database: keep the global counters out of the way of repeated runs.
   AI_GLOBAL_DAILY_LIMIT_CUTOUT: "100000",
   AI_GLOBAL_DAILY_LIMIT_SUGGEST: "100000",

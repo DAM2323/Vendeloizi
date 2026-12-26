@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { DEFAULT_MODEL_ID, UPLOAD_MODEL_CHOICES } from "@/lib/shared/constants";
+import { AVAILABLE_MODEL_IDS, DEFAULT_MODEL_ID, type ModelId } from "@/lib/shared/constants";
 import { errorText } from "@/lib/shared/i18n";
+import { MODEL_NAMES } from "@/lib/shared/i18n/models";
 import type { AppError } from "@/lib/shared/result";
 import { useT } from "@/components/ui/i18n";
 import { CameraIcon, GalleryIcon } from "@/components/ui/icons";
+import { ModelOption, ModelThumb } from "@/components/ui/model-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { newId } from "@/components/ui/new-id";
 import { PhotoError, preparePhoto, type PhotoProblem } from "./prepare-photo";
@@ -22,11 +24,13 @@ export type CaptureState =
 
 export function CaptureScreen({
   upload = uploadPhoto,
+  models = AVAILABLE_MODEL_IDS,
   initialState = { step: "idle" },
   initialPreview = null,
   initialCameraDenied = false,
 }: {
   upload?: UploadPhoto;
+  models?: readonly ModelId[];
   initialState?: CaptureState;
   initialPreview?: string | null;
   initialCameraDenied?: boolean;
@@ -180,22 +184,33 @@ export function CaptureScreen({
               </p>
               <p className="mt-3">{t.capture.tipText}</p>
             </div>
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="label">{t.capture.modelTitle}</legend>
-              <div className="flex flex-col">
-                {UPLOAD_MODEL_CHOICES.map((choice) => (
-                  <label key={choice} className="flex min-h-12 items-center gap-3 border-t border-soft/40">
-                    <input
-                      type="radio"
-                      name="model"
-                      className="size-6 accent-tarp"
-                      checked={modelId === choice}
-                      onChange={() => setModelId(choice)}
-                    />
-                    {t.capture.models[choice]}
-                  </label>
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-3 pt-2 pb-3 [scrollbar-width:none]">
+                {models.map((id) => (
+                  <ModelOption
+                    key={id}
+                    group="model"
+                    label={MODEL_NAMES[id]}
+                    description={t.models[id]}
+                    checked={modelId === id}
+                    onChange={() => setModelId(id)}
+                  >
+                    <ModelThumb modelId={id} className="size-full" />
+                  </ModelOption>
                 ))}
               </div>
+              {/* On its own row, so that skipping the AI is always in sight. */}
+              <label className="flex min-h-12 items-center gap-3 border-y border-soft/40">
+                <input
+                  type="radio"
+                  name="model"
+                  className="size-6 accent-tarp"
+                  checked={modelId === "none"}
+                  onChange={() => setModelId("none")}
+                />
+                {t.capture.noModel}
+              </label>
               <p className="mt-2 text-base text-soft">{t.capture.modelNote}</p>
               <Link href="/privacy" className="btn-text">
                 {t.titles.privacy}
